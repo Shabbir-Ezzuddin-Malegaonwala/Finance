@@ -12,6 +12,8 @@ export default defineConfig({
       JWT_ACCESS_SECRET: 'test-access-secret-that-is-at-least-32-chars',
       JWT_REFRESH_SECRET: 'test-refresh-secret-that-is-at-least-32-char',
       LOG_LEVEL: 'silent',
+      LOGIN_RATE_LIMIT_PER_MINUTE: '10',
+      REFRESH_RATE_LIMIT_PER_MINUTE: '60',
     },
   },
 });

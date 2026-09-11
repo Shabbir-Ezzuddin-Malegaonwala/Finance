@@ -27,6 +27,8 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
+  REFRESH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(60),
   LOG_LEVEL: z.string().default('info'),
   SEED_ON_START: z
     .enum(['true', 'false'])

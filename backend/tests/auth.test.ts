@@ -3,7 +3,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
-import { authRateLimitStore } from '../src/modules/auth/auth.routes.js';
+import { authRateLimitStores } from '../src/modules/auth/auth.routes.js';
 import { RefreshTokenModel } from '../src/modules/auth/refreshToken.model.js';
 import { seed } from '../src/scripts/seed.js';
 import { ANALYST_CREDENTIALS, bearer, loginAsAnalyst } from './helpers/auth.js';
@@ -20,7 +20,7 @@ const jtiFromCookie = (cookie: string) => {
 
 describe('auth', () => {
   beforeEach(async () => {
-    await authRateLimitStore.resetAll();
+    await Promise.all(Object.values(authRateLimitStores).map((store) => store.resetAll()));
     await seed();
   });
 
@@ -146,5 +146,15 @@ describe('auth', () => {
 
     expect(limited.status).toBe(429);
     expect(limited.body).toMatchObject({ code: 'RATE_LIMITED', requestId: expect.any(String) });
+  });
+
+  it('does not count refresh calls against the login limit', async () => {
+    const { refreshCookie } = await loginAsAnalyst(app);
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      const refreshed = await request(app).post('/api/auth/refresh').set('Cookie', refreshCookie);
+      expect(refreshed.status).toBe(200);
+    }
+    const login = await request(app).post('/api/auth/login').send(ANALYST_CREDENTIALS);
+    expect(login.status).toBe(200);
   });
 });
