@@ -68,3 +68,11 @@ test('export modal generates a CSV with the chosen columns and auto-downloads it
   expect(lines).toHaveLength(301);
   await expect(page.getByRole('status')).toContainText(/exported 300 rows/i);
 });
+
+test('global topbar search deep-links into the transactions filter', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('search').getByRole('searchbox').fill('user_003');
+  await page.getByRole('search').getByRole('searchbox').press('Enter');
+  await expect(page).toHaveURL(/\/transactions\?q=user_003/);
+  await expect(page.getByTestId('pagination-summary')).toContainText(/of 74/);
+});

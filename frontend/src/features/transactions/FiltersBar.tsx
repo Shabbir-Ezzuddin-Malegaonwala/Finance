@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { endOfMonth, endOfYear, format, startOfMonth, startOfYear, subDays } from 'date-fns';
 import { CalendarDays, Search, X } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
@@ -35,7 +35,7 @@ function DateRangeFilter({ filters, onChange }: { filters: Filters; onChange: (n
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-10 gap-2 rounded-full border-border bg-surface font-normal">
+        <Button variant="outline" className="h-11 gap-2 rounded-full border-transparent bg-surface px-4 font-normal text-muted-foreground">
           <CalendarDays className="h-4 w-4" aria-hidden="true" />
           {label}
         </Button>
@@ -81,9 +81,11 @@ function DateRangeFilter({ filters, onChange }: { filters: Filters; onChange: (n
 export function FiltersBar({
   filters,
   onFiltersChange,
+  title,
 }: {
   filters: Filters;
   onFiltersChange: (next: Filters) => void;
+  title?: ReactNode;
 }) {
   const [searchText, setSearchText] = useState(filters.q);
   const debouncedSearch = useDebouncedValue(searchText, 300);
@@ -131,8 +133,9 @@ export function FiltersBar({
   }
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-4">
+        {title}
         <div className="relative">
           <Input
             ref={searchInputRef}
@@ -141,10 +144,10 @@ export function FiltersBar({
             aria-label="Search transactions"
             value={searchText}
             onChange={(event) => setSearchText(event.target.value)}
-            className="h-10 w-56 rounded-full border-transparent bg-surface pl-9 pr-4"
+            className="h-11 w-72 rounded-full border-transparent bg-surface pl-5 pr-11 md:w-80"
           />
           <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
         </div>

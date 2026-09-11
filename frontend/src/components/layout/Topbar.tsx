@@ -48,18 +48,27 @@ export function Topbar({ title }: { title: string }) {
       <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
 
       <div className="ml-auto flex items-center gap-3 md:gap-5">
-        <div className="relative hidden sm:block">
+        <form
+          role="search"
+          className="relative hidden sm:block"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const query = new FormData(event.currentTarget).get('q');
+            navigate(`/transactions?q=${encodeURIComponent(String(query ?? '').trim())}`);
+          }}
+        >
           <Input
             type="search"
-            placeholder="Search..."
-            aria-label="Search"
+            name="q"
+            placeholder="Search transactions…"
+            aria-label="Search transactions"
             className="h-11 w-64 rounded-full border-transparent bg-surface pl-5 pr-11 lg:w-[22rem]"
           />
           <Search
             className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
             aria-hidden="true"
           />
-        </div>
+        </form>
 
         <Button
           variant="ghost"
@@ -81,7 +90,12 @@ export function Topbar({ title }: { title: string }) {
               aria-label="Account menu"
               className="h-10 w-10 rounded-[10px] p-0 hover:bg-surface"
             >
-              <Avatar src={user?.avatarUrl} name={user?.name ?? ''} size={40} className="rounded-[10px]" />
+              <Avatar
+                src={user?.avatarUrl}
+                name={user?.name ?? ''}
+                size={40}
+                className="rounded-[10px]"
+              />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-48">

@@ -170,7 +170,7 @@ function PaginationBar({
           value={String(filters.limit)}
           onValueChange={(value) => onFiltersChange({ ...filters, limit: Number(value), page: 1 })}
         >
-          <SelectTrigger className="h-9 w-24 rounded-full border-border bg-surface">
+          <SelectTrigger className="h-9 w-32 rounded-full border-border bg-surface">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -34,23 +34,29 @@ export function TransactionsPage() {
   const filteredTotal = transactionsQuery.data?.meta.total ?? 0;
 
   return (
-    <div className="space-y-6">
+    <div className="animate-fade-up rounded-2xl bg-card p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <FiltersBar filters={filters} onFiltersChange={setFilters} />
-        <Button type="button" onClick={() => setExportOpen(true)} className="gap-2">
+        <FiltersBar
+          filters={filters}
+          onFiltersChange={setFilters}
+          title={<h2 className="text-2xl font-semibold text-foreground">All transactions</h2>}
+        />
+        <Button type="button" onClick={() => setExportOpen(true)} className="gap-2 rounded-full">
           <Download className="h-4 w-4" aria-hidden="true" />
           Export
         </Button>
       </div>
 
-      <TransactionsTable
-        response={transactionsQuery.data}
-        isLoading={transactionsQuery.isLoading}
-        isError={transactionsQuery.isError}
-        filters={filters}
-        onFiltersChange={setFilters}
-        onRetry={() => transactionsQuery.refetch()}
-      />
+      <div className="mt-6">
+        <TransactionsTable
+          response={transactionsQuery.data}
+          isLoading={transactionsQuery.isLoading}
+          isError={transactionsQuery.isError}
+          filters={filters}
+          onFiltersChange={setFilters}
+          onRetry={() => transactionsQuery.refetch()}
+        />
+      </div>
 
       <ExportModal
         open={exportOpen}

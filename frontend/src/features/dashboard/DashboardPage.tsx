@@ -30,7 +30,7 @@ export function DashboardPage() {
       )}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
+        <div className="min-h-[360px] xl:col-span-2">
           {trendsQuery.isError ? (
             <ErrorState
               title="Couldn't load trends"

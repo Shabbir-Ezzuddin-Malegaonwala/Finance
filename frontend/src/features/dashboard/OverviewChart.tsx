@@ -21,7 +21,7 @@ const GRANULARITY_OPTIONS: { value: TrendGranularity; label: string }[] = [
 ];
 
 function axisCurrency(value: number) {
-  return `$${Math.round(value)}`;
+  return value >= 1000 ? `$${Math.round(value / 1000)}k` : `$${Math.round(value)}`;
 }
 
 function OverviewTooltip({ active, payload, label }: TooltipProps<number, string>) {
@@ -49,7 +49,7 @@ export function OverviewChart({
   onGranularityChange: (granularity: TrendGranularity) => void;
 }) {
   return (
-    <div data-testid="overview-chart" className="animate-fade-up rounded-2xl bg-card p-6">
+    <div data-testid="overview-chart" className="flex h-full animate-fade-up flex-col rounded-2xl bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-semibold text-foreground">Overview</h2>
         <div className="flex items-center gap-4">
@@ -78,9 +78,9 @@ export function OverviewChart({
         </div>
       </div>
 
-      <div className="mt-6 h-[280px]">
+      <div className="mt-6 min-h-[280px] flex-1">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ left: -16, right: 8 }}>
+          <LineChart data={data} margin={{ left: 0, right: 16, top: 8 }}>
             <CartesianGrid vertical={false} strokeDasharray="4 8" stroke="hsl(var(--border))" />
             <XAxis
               dataKey="period"
@@ -95,7 +95,7 @@ export function OverviewChart({
               tickLine={false}
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
               tickFormatter={axisCurrency}
-              width={64}
+              width={48}
             />
             <Tooltip
               content={<OverviewTooltip />}
