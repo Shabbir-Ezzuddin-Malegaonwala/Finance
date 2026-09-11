@@ -20,7 +20,8 @@ List endpoints return `{ data: T[], meta: {...} }`; single resources return `{ d
 | `AUTH_TOKEN_MISSING` · `AUTH_TOKEN_EXPIRED` · `AUTH_TOKEN_INVALID` | 401 | bearer problems (client refreshes once on `AUTH_TOKEN_EXPIRED`) |
 | `AUTH_REFRESH_INVALID` | 401 | refresh cookie missing / revoked / reused after rotation |
 | `VALIDATION_FAILED` | 400 | Zod failure; `context.issues[]` |
-| `RATE_LIMITED` | 429 | >10 auth requests / minute / IP |
+| `RATE_LIMITED` | 429 | login: >10 / minute / IP (`LOGIN_RATE_LIMIT_PER_MINUTE`); refresh: >60 / minute / IP (`REFRESH_RATE_LIMIT_PER_MINUTE`) |
+| `ROUTE_NOT_FOUND` | 404 | unknown `/api/*` path (unauthenticated requests hit `AUTH_TOKEN_MISSING` first) |
 | `TRANSACTION_NOT_FOUND` | 404 | |
 | `EXPORT_NO_COLUMNS` | 400 | `columns` empty |
 | `DB_UNAVAILABLE` | 503 | Mongo unreachable |
@@ -50,7 +51,7 @@ Body `{ email: string, password: string }` → `200 { data: { accessToken: strin
 Seeded credentials (see README): `analyst@loopr.finance` / `Analyst@123`.
 
 ### `POST /auth/refresh`
-Uses the cookie. Rotates it. → `200 { data: { accessToken, expiresIn, user } }`. Reuse of an already-rotated token revokes the whole token family → `AUTH_REFRESH_INVALID`.
+Uses the cookie. Rotates it. → `200 { data: { accessToken, expiresIn, user } }`. Reuse of an already-rotated token within a **10-second grace window** (two tabs refreshing together) is idempotent and returns the current token; reuse after that window is treated as theft and revokes the whole token family → `AUTH_REFRESH_INVALID`.
 
 ### `POST /auth/logout`
 Revokes the refresh token family, clears the cookie → `204`.
@@ -124,7 +125,7 @@ CSV format: UTF-8 with BOM, CRLF line endings, header row = human labels in the 
 Column labels: `id→ID`, `date→Date`, `amount→Amount`, `category→Category`, `status→Status`, `userId→User ID`, `userName→User Name`.
 
 ## Health
-`GET /health` → `200 { status: "ok", db: "up", uptime: 123 }` | `503 { status: "degraded", db: "down" }`
+`GET /health` → `200 { status: "ok", db: "up", uptime: 123 }` | `503 { status: "degraded", db: "down" }` — runs a live `admin.ping()` against MongoDB with a 1.5 s timeout on every call.
 
 ## Seed
 `npm run seed` (backend): upserts 4 users (`user_001` Aarav Mehta, `user_002` Priya Nair, `user_003` Rohan Iyer, `user_004` Sara Khan — avatars from the dataset URL), the analyst login, and all 300 transactions by `id`; creates indexes. Idempotent.
