@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { authRateLimitStore } from '../src/modules/auth/auth.routes.js';
+import { RefreshTokenModel } from '../src/modules/auth/refreshToken.model.js';
 import { seed } from '../src/scripts/seed.js';
 import { ANALYST_CREDENTIALS, bearer, loginAsAnalyst } from './helpers/auth.js';
 import { useTestDb } from './helpers/db.js';
@@ -11,6 +12,11 @@ import { useTestDb } from './helpers/db.js';
 const app = createApp();
 
 useTestDb();
+
+const jtiFromCookie = (cookie: string) => {
+  const token = cookie.split('=')[1] ?? '';
+  return (jwt.decode(token) as { jti: string }).jti;
+};
 
 describe('auth', () => {
   beforeEach(async () => {
@@ -60,7 +66,7 @@ describe('auth', () => {
     expect(response.body.code).toBe('AUTH_TOKEN_EXPIRED');
   });
 
-  it('rotates the refresh cookie and revokes the whole family when an old cookie is reused', async () => {
+  it('rotates the refresh cookie and returns the current token when the old one is reused within the grace window', async () => {
     const { refreshCookie: firstCookie } = await loginAsAnalyst(app);
 
     const rotated = await request(app).post('/api/auth/refresh').set('Cookie', firstCookie);
@@ -70,9 +76,31 @@ describe('auth', () => {
     expect(secondCookie).toMatch(/^refreshToken=/);
     expect(secondCookie).not.toBe(firstCookie);
 
-    const reused = await request(app).post('/api/auth/refresh').set('Cookie', firstCookie);
-    expect(reused.status).toBe(401);
-    expect(reused.body.code).toBe('AUTH_REFRESH_INVALID');
+    const reusedWithinGrace = await request(app)
+      .post('/api/auth/refresh')
+      .set('Cookie', firstCookie);
+    expect(reusedWithinGrace.status).toBe(200);
+    expect(typeof reusedWithinGrace.body.data.accessToken).toBe('string');
+    const graceCookie = reusedWithinGrace.get('Set-Cookie')?.[0]?.split(';')[0] ?? '';
+    expect(jtiFromCookie(graceCookie)).toBe(jtiFromCookie(secondCookie));
+  });
+
+  it('revokes the whole family when the old cookie is reused after the grace window expires', async () => {
+    const { refreshCookie: firstCookie } = await loginAsAnalyst(app);
+
+    const rotated = await request(app).post('/api/auth/refresh').set('Cookie', firstCookie);
+    const secondCookie = rotated.get('Set-Cookie')?.[0]?.split(';')[0] ?? '';
+
+    await RefreshTokenModel.updateOne(
+      { jti: jtiFromCookie(firstCookie) },
+      { rotatedAt: new Date(Date.now() - 11_000) },
+    );
+
+    const reusedAfterGrace = await request(app)
+      .post('/api/auth/refresh')
+      .set('Cookie', firstCookie);
+    expect(reusedAfterGrace.status).toBe(401);
+    expect(reusedAfterGrace.body.code).toBe('AUTH_REFRESH_INVALID');
 
     const afterFamilyRevoked = await request(app)
       .post('/api/auth/refresh')

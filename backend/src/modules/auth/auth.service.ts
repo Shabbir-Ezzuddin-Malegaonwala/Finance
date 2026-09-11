@@ -32,6 +32,7 @@ export type AuthSession = {
 };
 
 const DAY_SECONDS = 86_400;
+const REFRESH_REUSE_GRACE_MS = 10_000;
 
 const toPublicUser = (user: UserRecord): PublicUser => ({
   id: user.userId,
@@ -41,19 +42,18 @@ const toPublicUser = (user: UserRecord): PublicUser => ({
   role: user.role,
 });
 
-const issueSession = async (user: UserRecord, familyId: string): Promise<AuthSession> => {
-  const jti = randomUUID();
-  const refreshTtlSeconds = env.REFRESH_TOKEN_TTL_DAYS * DAY_SECONDS;
-  const refreshExpiresAt = new Date(Date.now() + refreshTtlSeconds * 1000);
-  await RefreshTokenModel.create({
-    jti,
-    familyId,
-    userId: user.userId,
-    revoked: false,
-    expiresAt: refreshExpiresAt,
-  });
+const signSession = (
+  user: UserRecord,
+  familyId: string,
+  jti: string,
+  refreshExpiresAt: Date,
+): AuthSession => {
   const accessPayload: AccessTokenPayload = { sub: user.userId, role: user.role };
   const refreshPayload: RefreshTokenPayload = { sub: user.userId, jti, familyId };
+  const refreshTtlSeconds = Math.max(
+    1,
+    Math.floor((refreshExpiresAt.getTime() - Date.now()) / 1000),
+  );
   return {
     accessToken: jwt.sign(accessPayload, env.JWT_ACCESS_SECRET, {
       expiresIn: env.ACCESS_TOKEN_TTL,
@@ -65,6 +65,42 @@ const issueSession = async (user: UserRecord, familyId: string): Promise<AuthSes
     }),
     refreshExpiresAt,
   };
+};
+
+const issueSession = async (
+  user: UserRecord,
+  familyId: string,
+  jti: string = randomUUID(),
+): Promise<AuthSession> => {
+  const refreshExpiresAt = new Date(Date.now() + env.REFRESH_TOKEN_TTL_DAYS * DAY_SECONDS * 1000);
+  await RefreshTokenModel.create({
+    jti,
+    familyId,
+    userId: user.userId,
+    revoked: false,
+    expiresAt: refreshExpiresAt,
+  });
+  return signSession(user, familyId, jti, refreshExpiresAt);
+};
+
+const reuseWithinGrace = async (
+  payload: RefreshTokenPayload,
+): Promise<AuthSession | null> => {
+  const consumedToken = await RefreshTokenModel.findOne({ jti: payload.jti }).lean();
+  const rotatedAt = consumedToken?.rotatedAt;
+  if (!consumedToken || !rotatedAt || !consumedToken.replacedByJti) return null;
+  if (Date.now() - rotatedAt.getTime() > REFRESH_REUSE_GRACE_MS) return null;
+
+  const currentToken = await RefreshTokenModel.findOne({
+    jti: consumedToken.replacedByJti,
+    revoked: false,
+  }).lean();
+  if (!currentToken) return null;
+
+  const user = await UserModel.findOne({ userId: currentToken.userId }).lean();
+  if (!user) return null;
+
+  return signSession(user, currentToken.familyId, currentToken.jti, currentToken.expiresAt);
 };
 
 const parseRefreshToken = (token: string): RefreshTokenPayload | null => {
@@ -97,17 +133,23 @@ export const login = async (email: string, password: string): Promise<AuthSessio
 export const refreshSession = async (refreshToken: string | undefined): Promise<AuthSession> => {
   const payload = refreshToken ? parseRefreshToken(refreshToken) : null;
   if (!payload) throw refreshInvalid();
+
+  const newJti = randomUUID();
   const rotatedToken = await RefreshTokenModel.findOneAndUpdate(
     { jti: payload.jti, revoked: false },
-    { revoked: true },
+    { revoked: true, rotatedAt: new Date(), replacedByJti: newJti },
   ).lean();
-  if (!rotatedToken) {
-    await revokeFamily(payload.familyId);
-    throw refreshInvalid();
+  if (rotatedToken) {
+    const user = await UserModel.findOne({ userId: rotatedToken.userId }).lean();
+    if (!user) throw refreshInvalid();
+    return issueSession(user, rotatedToken.familyId, newJti);
   }
-  const user = await UserModel.findOne({ userId: rotatedToken.userId }).lean();
-  if (!user) throw refreshInvalid();
-  return issueSession(user, rotatedToken.familyId);
+
+  const graceSession = await reuseWithinGrace(payload);
+  if (graceSession) return graceSession;
+
+  await revokeFamily(payload.familyId);
+  throw refreshInvalid();
 };
 
 export const revokeSession = async (refreshToken: string | undefined) => {

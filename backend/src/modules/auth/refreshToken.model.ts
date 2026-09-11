@@ -6,6 +6,8 @@ export type RefreshTokenRecord = {
   userId: string;
   revoked: boolean;
   expiresAt: Date;
+  rotatedAt?: Date;
+  replacedByJti?: string;
 };
 
 const refreshTokenSchema = new Schema<RefreshTokenRecord>(
@@ -15,6 +17,8 @@ const refreshTokenSchema = new Schema<RefreshTokenRecord>(
     userId: { type: String, required: true },
     revoked: { type: Boolean, required: true, default: false },
     expiresAt: { type: Date, required: true, expires: 0 },
+    rotatedAt: { type: Date },
+    replacedByJti: { type: String },
   },
   { timestamps: true, versionKey: false },
 );
