@@ -1,0 +1,68 @@
+import { readFileSync } from 'node:fs';
+import { test, expect } from '@playwright/test';
+import { login } from './helpers';
+
+test.beforeEach(async ({ page }) => {
+  await login(page);
+  await page.goto('/transactions');
+  await expect(page.getByTestId('transactions-table')).toBeVisible();
+});
+
+test('paginates 10 rows by default and reports the total', async ({ page }) => {
+  await expect(page.getByTestId('transaction-row')).toHaveCount(10);
+  await expect(page.getByTestId('pagination-summary')).toContainText(/1.*10.*of 300/);
+});
+
+test('filters by status and category and keeps the state in the URL', async ({ page }) => {
+  await page.getByTestId('filter-status').click();
+  await page.getByRole('option', { name: /pending/i }).click();
+  await page.keyboard.press('Escape');
+  await page.getByTestId('filter-category').click();
+  await page.getByRole('option', { name: /expense/i }).click();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/status=Pending/);
+  await expect(page).toHaveURL(/category=Expense/);
+  const rows = page.getByTestId('transaction-row');
+  await expect(rows.first()).toBeVisible();
+  const statuses = await rows.getByTestId('status-chip').allInnerTexts();
+  expect(statuses.every((status) => /pending/i.test(status))).toBe(true);
+});
+
+test('sorts by amount ascending then descending with aria-sort indicators', async ({ page }) => {
+  const header = page.getByRole('columnheader', { name: /amount/i });
+  await header.getByRole('button').click();
+  await expect(header).toHaveAttribute('aria-sort', 'ascending');
+  const firstAsc = await page.getByTestId('transaction-row').first().getByTestId('amount').innerText();
+  await header.getByRole('button').click();
+  await expect(header).toHaveAttribute('aria-sort', 'descending');
+  const firstDesc = await page.getByTestId('transaction-row').first().getByTestId('amount').innerText();
+  expect(firstAsc).not.toBe(firstDesc);
+});
+
+test('search narrows rows and an unmatched query shows the empty state', async ({ page }) => {
+  await page.getByPlaceholder(/search/i).fill('user_002');
+  await expect(page).toHaveURL(/q=user_002/);
+  await expect(page.getByTestId('pagination-summary')).toContainText(/of 77/);
+  await page.getByPlaceholder(/search/i).fill('zzz-no-match');
+  await expect(page.getByTestId('empty-state')).toBeVisible();
+  await page.getByRole('button', { name: /clear filters/i }).click();
+  await expect(page.getByTestId('transaction-row')).toHaveCount(10);
+});
+
+test('export modal generates a CSV with the chosen columns and auto-downloads it', async ({ page }) => {
+  await page.getByRole('button', { name: /^export/i }).click();
+  const dialog = page.getByRole('dialog', { name: /export csv/i });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: /finance summary/i }).click();
+  await dialog.getByLabel(/file ?name/i).fill('e2e-export');
+  const downloadPromise = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: /generate/i }).click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe('e2e-export.csv');
+  const content = readFileSync((await download.path())!, 'utf8');
+  expect(content.charCodeAt(0)).toBe(0xfeff);
+  const lines = content.slice(1).trim().split('\r\n');
+  expect(lines[0]).toBe('Date,Amount,Category,Status');
+  expect(lines).toHaveLength(301);
+  await expect(page.getByRole('status')).toContainText(/exported 300 rows/i);
+});

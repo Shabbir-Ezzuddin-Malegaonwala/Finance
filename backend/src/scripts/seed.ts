@@ -1,0 +1,100 @@
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import bcrypt from 'bcryptjs';
+import { z } from 'zod';
+import { connectDb, disconnectDb } from '../config/db.js';
+import { logger } from '../lib/logger.js';
+import { RefreshTokenModel } from '../modules/auth/refreshToken.model.js';
+import { UserModel, type UserRecord } from '../modules/auth/user.model.js';
+import {
+  TRANSACTION_CATEGORIES,
+  TRANSACTION_STATUSES,
+  TransactionModel,
+  type TransactionRecord,
+} from '../modules/transactions/transaction.model.js';
+
+const DATASET_URL = new URL('../../data/transactions.json', import.meta.url);
+const BCRYPT_COST = 12;
+const DEFAULT_AVATAR = 'https://thispersondoesnotexist.com/';
+const ANALYST_PASSWORD = 'Analyst@123';
+
+const SEED_MEMBERS = [
+  { userId: 'user_001', name: 'Aarav Mehta' },
+  { userId: 'user_002', name: 'Priya Nair' },
+  { userId: 'user_003', name: 'Rohan Iyer' },
+  { userId: 'user_004', name: 'Sara Khan' },
+];
+
+const datasetRowSchema = z.object({
+  id: z.number().int().positive(),
+  date: z.string().datetime(),
+  amount: z.number().positive(),
+  category: z.enum(TRANSACTION_CATEGORIES),
+  status: z.enum(TRANSACTION_STATUSES),
+  user_id: z.string().min(1),
+  user_profile: z.string().url(),
+});
+
+type DatasetRow = z.infer<typeof datasetRowSchema>;
+
+const toTransactionRecord = (row: DatasetRow): TransactionRecord => ({
+  id: row.id,
+  date: new Date(row.date),
+  amount: row.amount,
+  category: row.category,
+  status: row.status,
+  userId: row.user_id,
+  userProfile: row.user_profile,
+});
+
+export const seed = async () => {
+  const dataset = z.array(datasetRowSchema).parse(JSON.parse(await readFile(DATASET_URL, 'utf8')));
+  const transactions = dataset.map(toTransactionRecord);
+  const avatarByUserId = new Map(transactions.map((row) => [row.userId, row.userProfile]));
+  const members: UserRecord[] = SEED_MEMBERS.map(({ userId, name }) => ({
+    userId,
+    name,
+    email: `${userId.replace('_', '')}@loopr.finance`,
+    avatarUrl: avatarByUserId.get(userId) ?? DEFAULT_AVATAR,
+    role: 'member',
+  }));
+  const analyst: UserRecord = {
+    userId: 'analyst',
+    name: 'Loopr Analyst',
+    email: 'analyst@loopr.finance',
+    passwordHash: await bcrypt.hash(ANALYST_PASSWORD, BCRYPT_COST),
+    avatarUrl: DEFAULT_AVATAR,
+    role: 'analyst',
+  };
+  await UserModel.bulkWrite(
+    [...members, analyst].map((user) => ({
+      updateOne: { filter: { userId: user.userId }, update: { $set: user }, upsert: true },
+    })),
+  );
+  await TransactionModel.bulkWrite(
+    transactions.map((transaction) => ({
+      updateOne: { filter: { id: transaction.id }, update: { $set: transaction }, upsert: true },
+    })),
+  );
+  await Promise.all([
+    UserModel.createIndexes(),
+    TransactionModel.createIndexes(),
+    RefreshTokenModel.createIndexes(),
+  ]);
+  return { users: members.length + 1, transactions: transactions.length };
+};
+
+const runFromCli = process.argv[1] === fileURLToPath(import.meta.url);
+
+if (runFromCli) {
+  connectDb()
+    .then(seed)
+    .then((counts) => {
+      logger.info(counts, 'seed complete');
+      return disconnectDb();
+    })
+    .catch((error: unknown) => {
+      logger.fatal({ err: error }, 'seed failed');
+      process.exit(1);
+    });
+}

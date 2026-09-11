@@ -1,0 +1,37 @@
+import 'dotenv/config';
+import { z } from 'zod';
+
+const ttlUnitSeconds = { s: 1, m: 60, h: 3600, d: 86_400 } as const;
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  MONGODB_URI: z.string().min(1),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  JWT_REFRESH_SECRET: z.string().min(32),
+  ACCESS_TOKEN_TTL: z
+    .string()
+    .regex(/^\d+[smhd]$/)
+    .default('15m')
+    .transform(
+      (ttl) =>
+        Number(ttl.slice(0, -1)) * ttlUnitSeconds[ttl.slice(-1) as keyof typeof ttlUnitSeconds],
+    ),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
+  CORS_ORIGIN: z
+    .string()
+    .default('http://localhost:5173')
+    .transform((origins) =>
+      origins
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean),
+    ),
+  LOG_LEVEL: z.string().default('info'),
+  SEED_ON_START: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((flag) => flag === 'true'),
+});
+
+export const env = envSchema.parse(process.env);

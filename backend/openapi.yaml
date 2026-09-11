@@ -1,0 +1,620 @@
+openapi: 3.1.0
+info:
+  title: Loopr Finance API
+  version: 1.0.0
+  description: |
+    Financial Analytics Dashboard API. Mirrors `docs/API.md` (contract v1).
+    Every response carries an `X-Request-Id` header. Every non-2xx response uses the error envelope.
+servers:
+  - url: http://localhost:4000/api
+    description: Local development
+
+tags:
+  - name: Auth
+  - name: Transactions
+  - name: Analytics
+  - name: Exports
+  - name: Health
+
+security:
+  - bearerAuth: []
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: analyst@loopr.finance }
+                password: { type: string, example: Analyst@123 }
+      responses:
+        '200':
+          description: Access token issued; refresh cookie set
+          headers:
+            Set-Cookie:
+              description: refreshToken cookie (httpOnly, SameSite=Strict, Path=/api/auth, 7d)
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401':
+          description: AUTH_INVALID_CREDENTIALS
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Rotate the refresh cookie and issue a new access token
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RefreshCookie'
+      responses:
+        '200':
+          description: New access token; rotated refresh cookie set
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SessionResponse' }
+        '401':
+          description: AUTH_REFRESH_INVALID (missing, revoked, or reused after rotation — reuse revokes the whole family)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke the refresh token family and clear the cookie
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/RefreshCookie'
+      responses:
+        '204': { description: Logged out }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /transactions:
+    get:
+      tags: [Transactions]
+      summary: List transactions (paginated, filtered, sorted, searchable)
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+          description: Clamped to the last page; `meta.page` reflects the clamp
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 10 }
+        - name: sort
+          in: query
+          schema: { $ref: '#/components/schemas/SortField' }
+        - name: order
+          in: query
+          schema: { $ref: '#/components/schemas/SortOrder' }
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/AmountMin'
+        - $ref: '#/components/parameters/AmountMax'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Page of transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Transaction' }
+                  meta: { $ref: '#/components/schemas/ListMeta' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /transactions/users:
+    get:
+      tags: [Transactions]
+      summary: Distinct transaction users (for the User filter)
+      responses:
+        '200':
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [userId, name, avatarUrl]
+                      properties:
+                        userId: { type: string, example: user_001 }
+                        name: { type: string, example: Aarav Mehta }
+                        avatarUrl: { type: string, format: uri }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /transactions/{id}:
+    get:
+      tags: [Transactions]
+      summary: Single transaction
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: Transaction
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Transaction' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: TRANSACTION_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  /analytics/summary:
+    get:
+      tags: [Analytics]
+      summary: Summary metrics over the filtered set
+      parameters:
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/AmountMin'
+        - $ref: '#/components/parameters/AmountMax'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Summary' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /analytics/trends:
+    get:
+      tags: [Analytics]
+      summary: Revenue vs expenses per period (contiguous, zero-filled)
+      parameters:
+        - name: granularity
+          in: query
+          schema: { type: string, enum: [month, week, day], default: month }
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/AmountMin'
+        - $ref: '#/components/parameters/AmountMax'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Trend points from the first to the last transaction in range
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TrendPoint' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /analytics/breakdown:
+    get:
+      tags: [Analytics]
+      summary: Totals by category, status and user
+      parameters:
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/AmountMin'
+        - $ref: '#/components/parameters/AmountMax'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Breakdown
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Breakdown' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /exports/transactions:
+    post:
+      tags: [Exports]
+      summary: Export filtered transactions as CSV
+      description: |
+        Streams `text/csv; charset=utf-8`. UTF-8 BOM, CRLF line endings, RFC-4180 quoting,
+        header row = human labels in the requested column order, dates ISO-8601 UTC, amounts with 2 decimals,
+        cells beginning with `= + - @` prefixed with `'`. Filters are the same query builder as `GET /transactions`,
+        so the export always matches the table. Zero matching rows → header only, `X-Row-Count: 0`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExportRequest' }
+      responses:
+        '200':
+          description: CSV stream
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: attachment; filename="transactions-2024.csv" }
+            X-Row-Count:
+              schema: { type: integer, example: 300 }
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+              example: "﻿ID,Date,Amount,Category,Status,User ID,User Name\r\n1,2024-01-15T08:34:12.000Z,1500.00,Revenue,Paid,user_001,Aarav Mehta\r\n"
+        '400':
+          description: EXPORT_NO_COLUMNS (empty `columns`) or VALIDATION_FAILED (unknown column, bad filter)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /health:
+    get:
+      tags: [Health]
+      summary: Liveness + database status
+      security: []
+      responses:
+        '200':
+          description: Mongo connected
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, db, uptime]
+                properties:
+                  status: { type: string, const: ok }
+                  db: { type: string, const: up }
+                  uptime: { type: integer, description: Seconds since process start }
+        '503':
+          description: Mongo unreachable
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, db]
+                properties:
+                  status: { type: string, const: degraded }
+                  db: { type: string, const: down }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    RefreshCookie:
+      name: refreshToken
+      in: cookie
+      schema: { type: string }
+      description: httpOnly refresh cookie set by login/refresh
+    Q:
+      name: q
+      in: query
+      schema: { type: string, maxLength: 100 }
+      description: Case-insensitive match on userId, userName, category, status; exact match on id/amount when numeric; regex-escaped server-side
+    DateFrom:
+      name: dateFrom
+      in: query
+      schema: { type: string, format: date }
+      description: Inclusive UTC day boundary; must be ≤ dateTo
+    DateTo:
+      name: dateTo
+      in: query
+      schema: { type: string, format: date }
+      description: Inclusive UTC day boundary
+    AmountMin:
+      name: amountMin
+      in: query
+      schema: { type: number, minimum: 0 }
+      description: Must be ≤ amountMax
+    AmountMax:
+      name: amountMax
+      in: query
+      schema: { type: number, minimum: 0 }
+    Category:
+      name: category
+      in: query
+      schema: { type: string, example: Revenue }
+      description: Revenue | Expense; comma-separated allowed
+    Status:
+      name: status
+      in: query
+      schema: { type: string, example: Paid }
+      description: Paid | Pending; comma-separated allowed
+    UserId:
+      name: userId
+      in: query
+      schema: { type: string, example: user_001 }
+      description: Comma-separated allowed
+
+  responses:
+    ValidationFailed:
+      description: VALIDATION_FAILED with `context.issues[]`
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+          example:
+            code: VALIDATION_FAILED
+            message: amountMin must be <= amountMax
+            requestId: req_7f3a…
+            context:
+              issues:
+                - { path: amountMin, message: amountMin must be <= amountMax }
+    Unauthorized:
+      description: AUTH_TOKEN_MISSING | AUTH_TOKEN_EXPIRED | AUTH_TOKEN_INVALID
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    RateLimited:
+      description: RATE_LIMITED (>10 auth requests / minute / IP)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code:
+          type: string
+          enum:
+            - AUTH_INVALID_CREDENTIALS
+            - AUTH_TOKEN_MISSING
+            - AUTH_TOKEN_EXPIRED
+            - AUTH_TOKEN_INVALID
+            - AUTH_REFRESH_INVALID
+            - VALIDATION_FAILED
+            - RATE_LIMITED
+            - TRANSACTION_NOT_FOUND
+            - ROUTE_NOT_FOUND
+            - EXPORT_NO_COLUMNS
+            - DB_UNAVAILABLE
+            - INTERNAL_ERROR
+        message: { type: string }
+        requestId: { type: string }
+        context:
+          type: object
+          additionalProperties: true
+          properties:
+            issues:
+              type: array
+              items:
+                type: object
+                required: [path, message]
+                properties:
+                  path: { type: string }
+                  message: { type: string }
+
+    User:
+      type: object
+      required: [id, email, name, avatarUrl, role]
+      properties:
+        id: { type: string, example: analyst }
+        email: { type: string, format: email }
+        name: { type: string }
+        avatarUrl: { type: string, format: uri }
+        role: { type: string, enum: [analyst, member] }
+
+    SessionResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [accessToken, expiresIn, user]
+          properties:
+            accessToken: { type: string }
+            expiresIn: { type: integer, example: 900, description: Access token lifetime in seconds }
+            user: { $ref: '#/components/schemas/User' }
+
+    SortField:
+      type: string
+      enum: [date, amount, category, status, userId, id]
+      default: date
+    SortOrder:
+      type: string
+      enum: [asc, desc]
+      default: desc
+
+    Transaction:
+      type: object
+      required: [id, date, amount, category, status, userId, userName, userProfile]
+      properties:
+        id: { type: integer, example: 1 }
+        date: { type: string, format: date-time, example: '2024-01-15T08:34:12.000Z' }
+        amount: { type: number, example: 1500 }
+        category: { type: string, enum: [Revenue, Expense] }
+        status: { type: string, enum: [Paid, Pending] }
+        userId: { type: string, example: user_001 }
+        userName: { type: string, example: Aarav Mehta }
+        userProfile: { type: string, format: uri }
+
+    AppliedFilters:
+      type: object
+      description: Echo of the validated filters that were applied
+      properties:
+        q: { type: string }
+        dateFrom: { type: string, format: date-time }
+        dateTo: { type: string, format: date-time }
+        amountMin: { type: number }
+        amountMax: { type: number }
+        category: { type: array, items: { type: string, enum: [Revenue, Expense] } }
+        status: { type: array, items: { type: string, enum: [Paid, Pending] } }
+        userId: { type: array, items: { type: string } }
+
+    ListMeta:
+      type: object
+      required: [page, limit, total, totalPages, sort, order, filters]
+      properties:
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer, description: At least 1, even when total is 0 }
+        sort: { $ref: '#/components/schemas/SortField' }
+        order: { $ref: '#/components/schemas/SortOrder' }
+        filters: { $ref: '#/components/schemas/AppliedFilters' }
+
+    PeriodSummary:
+      type: object
+      required: [balance, revenue, expenses, savings]
+      properties:
+        balance: { type: number, description: paid revenue − paid expenses }
+        revenue: { type: number, description: all revenue (paid + pending) }
+        expenses: { type: number, description: all expenses (paid + pending) }
+        savings: { type: number, description: revenue − expenses (all statuses) }
+
+    Summary:
+      allOf:
+        - $ref: '#/components/schemas/PeriodSummary'
+        - type: object
+          required: [pendingRevenue, pendingExpenses, transactionCount, previousPeriod]
+          properties:
+            pendingRevenue: { type: number }
+            pendingExpenses: { type: number }
+            transactionCount: { type: integer }
+            previousPeriod:
+              oneOf:
+                - $ref: '#/components/schemas/PeriodSummary'
+                - type: 'null'
+              description: Same-length window immediately before dateFrom; null when no dateFrom was given
+
+    TrendPoint:
+      type: object
+      required: [period, revenue, expenses, net]
+      properties:
+        period: { type: string, description: '`YYYY-MM` (month), `YYYY-Www` ISO week, or `YYYY-MM-DD` (day)', example: '2024-01' }
+        revenue: { type: number }
+        expenses: { type: number }
+        net: { type: number }
+
+    Breakdown:
+      type: object
+      required: [byCategory, byStatus, byUser]
+      properties:
+        byCategory:
+          type: array
+          items:
+            type: object
+            required: [category, total, count]
+            properties:
+              category: { type: string, enum: [Revenue, Expense] }
+              total: { type: number }
+              count: { type: integer }
+        byStatus:
+          type: array
+          items:
+            type: object
+            required: [status, total, count]
+            properties:
+              status: { type: string, enum: [Paid, Pending] }
+              total: { type: number }
+              count: { type: integer }
+        byUser:
+          type: array
+          items:
+            type: object
+            required: [userId, userName, revenue, expenses, count]
+            properties:
+              userId: { type: string }
+              userName: { type: string }
+              revenue: { type: number }
+              expenses: { type: number }
+              count: { type: integer }
+
+    ExportRequest:
+      type: object
+      required: [columns]
+      properties:
+        columns:
+          type: array
+          minItems: 0
+          maxItems: 7
+          uniqueItems: true
+          description: Order preserved. Empty → EXPORT_NO_COLUMNS. Unknown name → VALIDATION_FAILED.
+          items:
+            type: string
+            enum: [id, date, amount, category, status, userId, userName]
+        filters:
+          type: object
+          description: Same filters as GET /transactions plus sort/order
+          properties:
+            q: { type: string, maxLength: 100 }
+            dateFrom: { type: string, format: date }
+            dateTo: { type: string, format: date }
+            amountMin: { type: number, minimum: 0 }
+            amountMax: { type: number, minimum: 0 }
+            category: { type: string, example: Revenue }
+            status: { type: string, example: Paid }
+            userId: { type: string, example: user_001 }
+            sort: { $ref: '#/components/schemas/SortField' }
+            order: { $ref: '#/components/schemas/SortOrder' }
+        filename:
+          type: string
+          maxLength: 100
+          description: Sanitised to [A-Za-z0-9_-]; defaults to `transactions`
+          example: transactions-2024
