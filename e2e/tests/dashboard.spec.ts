@@ -1,9 +1,16 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { login } from './helpers';
 
-test.beforeEach(async ({ page }) => login(page));
+test.describe.configure({ mode: 'serial' });
 
-test('dashboard shows the four summary cards with currency values', async ({ page }) => {
+let page: Page;
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage();
+  await login(page);
+});
+test.afterAll(async () => page.close());
+
+test('dashboard shows the four summary cards with currency values', async () => {
   for (const label of ['balance', 'revenue', 'expenses', 'savings']) {
     const card = page.getByTestId(`stat-${label}`);
     await expect(card).toBeVisible();
@@ -11,7 +18,7 @@ test('dashboard shows the four summary cards with currency values', async ({ pag
   }
 });
 
-test('overview chart renders both series and the recent transactions list', async ({ page }) => {
+test('overview chart renders both series and the recent transactions list', async () => {
   const chart = page.getByTestId('overview-chart');
   await expect(chart.locator('svg').first()).toBeVisible();
   await expect(chart.locator('path.recharts-line-curve')).toHaveCount(2, { timeout: 10_000 });

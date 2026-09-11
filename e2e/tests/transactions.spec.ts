@@ -1,19 +1,26 @@
 import { readFileSync } from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { login } from './helpers';
 
-test.beforeEach(async ({ page }) => {
+test.describe.configure({ mode: 'serial' });
+
+let page: Page;
+test.beforeAll(async ({ browser }) => {
+  page = await browser.newPage();
   await login(page);
+});
+test.afterAll(async () => page.close());
+test.beforeEach(async () => {
   await page.goto('/transactions');
   await expect(page.getByTestId('transactions-table')).toBeVisible();
 });
 
-test('paginates 10 rows by default and reports the total', async ({ page }) => {
+test('paginates 10 rows by default and reports the total', async () => {
   await expect(page.getByTestId('transaction-row')).toHaveCount(10);
   await expect(page.getByTestId('pagination-summary')).toContainText(/1.*10.*of 300/);
 });
 
-test('filters by status and category and keeps the state in the URL', async ({ page }) => {
+test('filters by status and category and keeps the state in the URL', async () => {
   await page.getByTestId('filter-status').click();
   await page.getByRole('option', { name: /pending/i }).click();
   await page.keyboard.press('Escape');
@@ -28,7 +35,7 @@ test('filters by status and category and keeps the state in the URL', async ({ p
   expect(statuses.every((status) => /pending/i.test(status))).toBe(true);
 });
 
-test('sorts by amount ascending then descending with aria-sort indicators', async ({ page }) => {
+test('sorts by amount ascending then descending with aria-sort indicators', async () => {
   const header = page.getByRole('columnheader', { name: /amount/i });
   await header.getByRole('button').click();
   await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
@@ -41,7 +48,7 @@ test('sorts by amount ascending then descending with aria-sort indicators', asyn
   await expect(page.getByTestId('transaction-row').first().getByTestId('amount')).not.toHaveText(firstAmount);
 });
 
-test('search narrows rows and an unmatched query shows the empty state', async ({ page }) => {
+test('search narrows rows and an unmatched query shows the empty state', async () => {
   await page.getByPlaceholder(/search for anything/i).fill('user_002');
   await expect(page).toHaveURL(/q=user_002/);
   await expect(page.getByTestId('pagination-summary')).toContainText(/of 77/);
@@ -51,7 +58,7 @@ test('search narrows rows and an unmatched query shows the empty state', async (
   await expect(page.getByTestId('transaction-row')).toHaveCount(10);
 });
 
-test('export modal generates a CSV with the chosen columns and auto-downloads it', async ({ page }) => {
+test('export modal generates a CSV with the chosen columns and auto-downloads it', async () => {
   await page.getByRole('button', { name: /^export/i }).click();
   const dialog = page.getByRole('dialog', { name: /export csv/i });
   await expect(dialog).toBeVisible();
@@ -69,7 +76,7 @@ test('export modal generates a CSV with the chosen columns and auto-downloads it
   await expect(page.getByRole('status')).toContainText(/exported 300 rows/i);
 });
 
-test('global topbar search deep-links into the transactions filter', async ({ page }) => {
+test('global topbar search deep-links into the transactions filter', async () => {
   await page.goto('/');
   await page.getByRole('search').getByRole('searchbox').fill('user_003');
   await page.getByRole('search').getByRole('searchbox').press('Enter');
