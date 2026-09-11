@@ -1,0 +1,20 @@
+{
+  "name": "loopr-finance",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Financial Analytics Dashboard — React + TypeScript · Node + TypeScript · MongoDB · JWT · configurable CSV export",
+  "workspaces": ["backend", "frontend", "e2e"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "test": "npm run test -w backend && npm run test -w frontend",
+    "lint": "npm run lint -w backend && npm run lint -w frontend",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "seed": "npm run seed -w backend",
+    "e2e": "npm run test -w e2e",
+    "db:up": "docker compose up -d mongo",
+    "db:down": "docker compose down"
+  },
+  "devDependencies": { "concurrently": "^9.1.2" }
+}

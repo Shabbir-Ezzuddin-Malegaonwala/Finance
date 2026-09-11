@@ -1,0 +1,35 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: loopr-mongo
+    ports: ["27017:27017"]
+    volumes: [mongo-data:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ./backend
+    container_name: loopr-api
+    depends_on:
+      mongo: { condition: service_healthy }
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      MONGODB_URI: mongodb://mongo:27017/loopr
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-to-a-32-plus-char-secret-value}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-to-another-32-plus-char-secret}
+      CORS_ORIGIN: http://localhost:8080
+      SEED_ON_START: "true"
+    ports: ["4000:4000"]
+
+  web:
+    build: ./frontend
+    container_name: loopr-web
+    depends_on: [api]
+    ports: ["8080:80"]
+
+volumes:
+  mongo-data:
