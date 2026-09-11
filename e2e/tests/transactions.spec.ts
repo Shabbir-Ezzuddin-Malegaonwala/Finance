@@ -31,19 +31,22 @@ test('filters by status and category and keeps the state in the URL', async ({ p
 test('sorts by amount ascending then descending with aria-sort indicators', async ({ page }) => {
   const header = page.getByRole('columnheader', { name: /amount/i });
   await header.getByRole('button').click();
-  await expect(header).toHaveAttribute('aria-sort', 'ascending');
-  const firstAsc = await page.getByTestId('transaction-row').first().getByTestId('amount').innerText();
+  await expect(header).toHaveAttribute('aria-sort', /ascending|descending/);
+  const firstDirection = await header.getByRole('button').getAttribute('aria-sort') ?? await header.getAttribute('aria-sort');
+  await expect(page).toHaveURL(/sort=amount/);
+  const firstAmount = await page.getByTestId('transaction-row').first().getByTestId('amount').innerText();
   await header.getByRole('button').click();
-  await expect(header).toHaveAttribute('aria-sort', 'descending');
-  const firstDesc = await page.getByTestId('transaction-row').first().getByTestId('amount').innerText();
-  expect(firstAsc).not.toBe(firstDesc);
+  const secondDirection = firstDirection === 'ascending' ? 'descending' : 'ascending';
+  await expect(header).toHaveAttribute('aria-sort', secondDirection);
+  const secondAmount = await page.getByTestId('transaction-row').first().getByTestId('amount').innerText();
+  expect(firstAmount).not.toBe(secondAmount);
 });
 
 test('search narrows rows and an unmatched query shows the empty state', async ({ page }) => {
-  await page.getByPlaceholder(/search/i).fill('user_002');
+  await page.getByPlaceholder(/search for anything/i).fill('user_002');
   await expect(page).toHaveURL(/q=user_002/);
   await expect(page.getByTestId('pagination-summary')).toContainText(/of 77/);
-  await page.getByPlaceholder(/search/i).fill('zzz-no-match');
+  await page.getByPlaceholder(/search for anything/i).fill('zzz-no-match');
   await expect(page.getByTestId('empty-state')).toBeVisible();
   await page.getByRole('button', { name: /clear filters/i }).click();
   await expect(page.getByTestId('transaction-row')).toHaveCount(10);

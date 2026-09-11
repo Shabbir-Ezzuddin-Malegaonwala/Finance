@@ -14,6 +14,6 @@ test('dashboard shows the four summary cards with currency values', async ({ pag
 test('overview chart renders both series and the recent transactions list', async ({ page }) => {
   const chart = page.getByTestId('overview-chart');
   await expect(chart.locator('svg').first()).toBeVisible();
-  await expect(chart.locator('path.recharts-curve')).toHaveCount(2, { timeout: 10_000 });
+  await expect(chart.locator('path.recharts-line-curve')).toHaveCount(2, { timeout: 10_000 });
   await expect(page.getByTestId('recent-transactions').getByRole('listitem')).toHaveCount(5);
 });

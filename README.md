@@ -1,0 +1,88 @@
+# Loopr Finance — Financial Analytics Dashboard
+
+Full-stack assignment: JWT-secured financial analytics with interactive charts, a filterable / sortable / searchable transaction table, alert-chip error handling, and a configurable CSV export that downloads straight into the browser.
+
+**Stack:** React 18 + TypeScript + Vite + Tailwind + shadcn/ui + Recharts + TanStack Query/Table · Node 22 + TypeScript + Express + Mongoose + Zod · MongoDB · JWT (access + rotating refresh cookie) · streamed CSV.
+
+| | |
+|---|---|
+| Frontend | `frontend/` — feature-first React app, design matched to the Figma "Penta" dashboard |
+| Backend | `backend/` — layered Express API (`routes → controller → service → model`) |
+| E2E | `e2e/` — Playwright suite (login, dashboard, filters, sort, search, CSV download, mobile) |
+| Docs | `docs/API.md` (contract) · `backend/openapi.yaml` (OpenAPI 3.1) · `docs/PLAN.md` (architecture + review) · `docs/design/` (Figma references) |
+
+## Quick start (Docker, everything included)
+
+```bash
+docker compose up --build
+```
+Then open **http://localhost:8080** and sign in with **`analyst@loopr.finance` / `Analyst@123`**. The API seeds the 300 sample transactions on first start (`SEED_ON_START=true`).
+
+## Local development
+
+Prerequisites: Node ≥ 20, npm ≥ 10, Docker (for MongoDB) — or any MongoDB 7 on `mongodb://localhost:27017`.
+
+```bash
+npm install                      # installs all workspaces
+npm run db:up                    # MongoDB in Docker (localhost:27017)
+cp backend/.env.example backend/.env   # set the two JWT secrets (≥ 32 chars)
+npm run seed                     # idempotent: 4 users + analyst login + 300 transactions + indexes
+npm run dev                      # API on :4000, web on :5173 (Vite proxies /api)
+```
+Open http://localhost:5173 → sign in with the credentials above.
+
+### Scripts (root)
+| script | what |
+|---|---|
+| `npm run dev` | backend + frontend with hot reload |
+| `npm run build` | production builds for both |
+| `npm run test` | backend (vitest + supertest, in-memory MongoDB) + frontend (vitest + Testing Library) |
+| `npm run e2e` | Playwright end-to-end against running dev servers (`npx -w e2e playwright install chromium` once) |
+| `npm run lint` / `npm run typecheck` | ESLint + `tsc --noEmit` for both apps |
+| `npm run seed` | load / refresh sample data |
+
+## Using the app
+
+1. **Login** — JWT access token (15 min, kept in memory) + httpOnly refresh cookie (7 days, rotated on every refresh; reuse after rotation revokes the session family). Logout revokes server-side.
+2. **Dashboard** — Balance / Revenue / Expenses / Savings cards (with Δ vs the previous period when a date range is active), Income-vs-Expenses trend (monthly / weekly / daily), category & status breakdown, five most recent transactions.
+3. **Transactions** — server-side pagination (10/25/50), column sorting with `aria-sort` indicators, debounced real-time search across id, amount, user, category and status, and filters for date range, amount range, category, status and user. Filters live in the URL, so any view is shareable. Press `/` to focus search, `Esc` to clear.
+4. **Export CSV** — pick and reorder columns (drag the chips), use a preset (Finance summary · Audit trail · Everything), preview the first rows, name the file, and generate. The CSV honours the current filters and sort, streams from the API and downloads automatically; the last configuration is remembered.
+5. **Errors** — every API error carries a stable `code`; the UI shows them as dismissible alert chips ("Email or password is incorrect", "Session expired", "Can't reach the server", …).
+
+## API
+
+Full contract in [`docs/API.md`](docs/API.md); machine-readable spec in [`backend/openapi.yaml`](backend/openapi.yaml). Summary:
+
+| method | path | purpose |
+|---|---|---|
+| POST | `/api/auth/login` · `/refresh` · `/logout` | JWT session lifecycle (refresh via httpOnly cookie) |
+| GET | `/api/auth/me` | current user |
+| GET | `/api/transactions` | paginated list — `page, limit, sort, order, q, dateFrom, dateTo, amountMin, amountMax, category, status, userId` |
+| GET | `/api/transactions/:id` · `/users` | single transaction · users for the filter |
+| GET | `/api/analytics/summary` · `/trends` · `/breakdown` | aggregations (same filter params) |
+| POST | `/api/exports/transactions` | `{ columns[], filters, filename }` → `text/csv` stream |
+| GET | `/api/health` | live DB ping |
+
+Error envelope: `{ code, message, requestId, context? }` — e.g. `VALIDATION_FAILED`, `AUTH_TOKEN_EXPIRED`, `RATE_LIMITED`, `EXPORT_NO_COLUMNS`, `DB_UNAVAILABLE`.
+
+### CSV format
+UTF-8 with BOM (Excel-safe) · CRLF line endings · header row of human labels in the chosen order (`ID, Date, Amount, Category, Status, User ID, User Name`) · RFC-4180 quoting · ISO-8601 UTC dates · amounts with two decimals · cells starting with `= + - @` are prefixed with `'` to block CSV-formula injection · `X-Row-Count` header reports the row count (header-only file when nothing matches).
+
+## Data model & queries
+
+`Transaction { id, date, amount, category: Revenue|Expense, status: Paid|Pending, userId, userProfile }` (dataset keys `user_id` / `user_profile` are mapped once, at the seed boundary). Indexes: `{date:-1}`, `{amount:1}`, `{category:1,status:1}`, `{userId:1,date:-1}`, unique `{id:1}`. One query builder (`transactions.query.ts`) turns validated filters into the Mongo filter + sort used by the list, the analytics pipelines and the export, so what you export is exactly what you see. Reads use `lean()`; count and page run in parallel; analytics use aggregation pipelines with zero-filled periods.
+
+## Security notes
+bcrypt (cost 12) · secrets validated ≥ 32 chars at boot · refresh cookie `httpOnly; SameSite=Strict; Path=/api/auth` (`Secure` in production) · refresh-token rotation with family revocation on reuse (10 s grace for concurrent tabs) · login rate-limited (10/min/IP) · helmet, CORS allowlist, 100 kB body limit · search input regex-escaped · export columns whitelisted · pino logs redact authorization headers, cookies and passwords.
+
+## Tests
+- Backend: 49 requirement-driven tests (auth lifecycle, every filter/sort/search rule, analytics vs hand-computed fixture, CSV bytes, error envelope).
+- Frontend: component + pure-function tests (URL ↔ filters, export presets, download helper, refresh-once API client, column picker, alert chips).
+- E2E: 11 Playwright scenarios at 1440 px + Pixel 7, including a real CSV download with BOM / header / row-count assertions.
+
+## Project layout
+```
+backend/src/{app,server,routes}.ts · config/ · lib/ · middleware/ · modules/{auth,transactions,analytics,exports}/ · scripts/seed.ts
+frontend/src/{app,lib,types}/ · components/{ui,layout,feedback,charts}/ · features/{auth,dashboard,transactions,export}/
+e2e/tests/*.spec.ts · docs/{API.md,PLAN.md,design/} · docker-compose.yml
+```
