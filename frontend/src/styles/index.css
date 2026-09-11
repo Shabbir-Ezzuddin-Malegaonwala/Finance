@@ -1,0 +1,70 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 225 13% 12%;
+    --foreground: 0 0% 100%;
+    --surface: 222 14% 18%;
+    --card: 225 13% 12%;
+    --card-foreground: 0 0% 100%;
+    --popover: 225 13% 12%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 137 73% 46%;
+    --primary-foreground: 225 13% 12%;
+    --secondary: 222 14% 18%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 222 14% 18%;
+    --muted-foreground: 240 13% 66%;
+    --accent: 43 100% 56%;
+    --accent-foreground: 225 13% 12%;
+    --destructive: 0 70% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 225 10% 24%;
+    --input: 225 10% 24%;
+    --ring: 137 73% 46%;
+    --radius: 1rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+      filter: blur(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+      filter: blur(0);
+    }
+  }
+
+  .animate-fade-up {
+    animation: fade-up 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

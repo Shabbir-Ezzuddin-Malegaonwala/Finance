@@ -1,0 +1,47 @@
+import { readStorage, writeStorage } from '@/lib/storage';
+import type { ExportColumn } from '@/types/api';
+
+export const ALL_EXPORT_COLUMNS: ExportColumn[] = [
+  'id',
+  'date',
+  'amount',
+  'category',
+  'status',
+  'userId',
+  'userName',
+];
+
+export type ExportPresetName = 'financeSummary' | 'auditTrail' | 'everything';
+
+export const EXPORT_PRESETS: Record<ExportPresetName, { label: string; columns: ExportColumn[] }> = {
+  financeSummary: { label: 'Finance summary', columns: ['date', 'amount', 'category', 'status'] },
+  auditTrail: { label: 'Audit trail', columns: ['id', 'date', 'userId', 'userName', 'amount', 'status'] },
+  everything: { label: 'Everything', columns: [...ALL_EXPORT_COLUMNS] },
+};
+
+const STORAGE_KEY = 'loopr.export.lastColumns';
+
+export function loadLastColumns(): ExportColumn[] | null {
+  const raw = readStorage(STORAGE_KEY);
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    const valid = parsed.filter((column): column is ExportColumn => ALL_EXPORT_COLUMNS.includes(column));
+    return valid.length ? valid : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveLastColumns(columns: ExportColumn[]): void {
+  writeStorage(STORAGE_KEY, JSON.stringify(columns));
+}
+
+export function sanitizeFilename(name: string): string {
+  return name.replace(/[^A-Za-z0-9_-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+}
+
+export function defaultFilename(): string {
+  return `transactions-${new Date().toISOString().slice(0, 10)}`;
+}

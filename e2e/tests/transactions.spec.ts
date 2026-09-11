@@ -38,8 +38,7 @@ test('sorts by amount ascending then descending with aria-sort indicators', asyn
   await header.getByRole('button').click();
   const secondDirection = firstDirection === 'ascending' ? 'descending' : 'ascending';
   await expect(header).toHaveAttribute('aria-sort', secondDirection);
-  const secondAmount = await page.getByTestId('transaction-row').first().getByTestId('amount').innerText();
-  expect(firstAmount).not.toBe(secondAmount);
+  await expect(page.getByTestId('transaction-row').first().getByTestId('amount')).not.toHaveText(firstAmount);
 });
 
 test('search narrows rows and an unmatched query shows the empty state', async ({ page }) => {
@@ -48,7 +47,7 @@ test('search narrows rows and an unmatched query shows the empty state', async (
   await expect(page.getByTestId('pagination-summary')).toContainText(/of 77/);
   await page.getByPlaceholder(/search for anything/i).fill('zzz-no-match');
   await expect(page.getByTestId('empty-state')).toBeVisible();
-  await page.getByRole('button', { name: /clear filters/i }).click();
+  await page.getByTestId('empty-state').getByRole('button', { name: /clear filters/i }).click();
   await expect(page.getByTestId('transaction-row')).toHaveCount(10);
 });
 

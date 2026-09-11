@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { BreakdownDonut, BreakdownDonutSkeleton } from '@/features/dashboard/BreakdownDonut';
+import { OverviewChart, OverviewChartSkeleton } from '@/features/dashboard/OverviewChart';
+import { RecentTransactions, RecentTransactionsSkeleton } from '@/features/dashboard/RecentTransactions';
+import { StatCards, StatCardsSkeleton } from '@/features/dashboard/StatCards';
+import { useBreakdown, useRecentTransactions, useSummary, useTrends } from '@/features/dashboard/useAnalytics';
+import { ErrorState } from '@/components/feedback/ErrorState';
+import type { TrendGranularity } from '@/types/api';
+
+export function DashboardPage() {
+  const [granularity, setGranularity] = useState<TrendGranularity>('month');
+
+  const summaryQuery = useSummary();
+  const trendsQuery = useTrends(granularity);
+  const breakdownQuery = useBreakdown();
+  const recentQuery = useRecentTransactions(5);
+
+  return (
+    <div className="space-y-6">
+      {summaryQuery.isError ? (
+        <ErrorState
+          title="Couldn't load your summary"
+          description="Something went wrong loading the stat cards."
+          action={{ label: 'Retry', onClick: () => summaryQuery.refetch() }}
+        />
+      ) : summaryQuery.data ? (
+        <StatCards summary={summaryQuery.data} />
+      ) : (
+        <StatCardsSkeleton />
+      )}
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="xl:col-span-2">
+          {trendsQuery.isError ? (
+            <ErrorState
+              title="Couldn't load trends"
+              action={{ label: 'Retry', onClick: () => trendsQuery.refetch() }}
+            />
+          ) : trendsQuery.data ? (
+            <OverviewChart data={trendsQuery.data} granularity={granularity} onGranularityChange={setGranularity} />
+          ) : (
+            <OverviewChartSkeleton />
+          )}
+        </div>
+        <div>
+          {recentQuery.isError ? (
+            <ErrorState
+              title="Couldn't load recent transactions"
+              action={{ label: 'Retry', onClick: () => recentQuery.refetch() }}
+            />
+          ) : recentQuery.data ? (
+            <RecentTransactions transactions={recentQuery.data.data} />
+          ) : (
+            <RecentTransactionsSkeleton />
+          )}
+        </div>
+      </div>
+
+      {breakdownQuery.isError ? (
+        <ErrorState
+          title="Couldn't load breakdown"
+          action={{ label: 'Retry', onClick: () => breakdownQuery.refetch() }}
+        />
+      ) : breakdownQuery.data ? (
+        <BreakdownDonut breakdown={breakdownQuery.data} />
+      ) : (
+        <BreakdownDonutSkeleton />
+      )}
+    </div>
+  );
+}
