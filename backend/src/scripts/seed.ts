@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import bcrypt from 'bcryptjs';
+import { env } from '../config/env.js';
 import { z } from 'zod';
 import { connectDb, disconnectDb } from '../config/db.js';
 import { logger } from '../lib/logger.js';
@@ -16,7 +17,6 @@ import {
 const DATASET_URL = new URL('../../data/transactions.json', import.meta.url);
 const BCRYPT_COST = 12;
 const DEFAULT_AVATAR = 'https://thispersondoesnotexist.com/';
-const ANALYST_PASSWORD = 'Analyst@123';
 
 const SEED_MEMBERS = [
   { userId: 'user_001', name: 'Aarav Mehta' },
@@ -62,13 +62,17 @@ export const seed = async () => {
     userId: 'analyst',
     name: 'Loopr Analyst',
     email: 'analyst@loopr.finance',
-    passwordHash: await bcrypt.hash(ANALYST_PASSWORD, BCRYPT_COST),
+    passwordHash: await bcrypt.hash(env.SEED_ANALYST_PASSWORD, BCRYPT_COST),
     avatarUrl: DEFAULT_AVATAR,
     role: 'analyst',
   };
   await UserModel.bulkWrite(
-    [...members, analyst].map((user) => ({
-      updateOne: { filter: { userId: user.userId }, update: { $set: user }, upsert: true },
+    [...members, analyst].map(({ passwordHash, ...profile }) => ({
+      updateOne: {
+        filter: { userId: profile.userId },
+        update: { $set: profile, ...(passwordHash ? { $setOnInsert: { passwordHash } } : {}) },
+        upsert: true,
+      },
     })),
   );
   await TransactionModel.bulkWrite(

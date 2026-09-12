@@ -5,6 +5,7 @@ import { createApp } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { authRateLimitStores } from '../src/modules/auth/auth.routes.js';
 import { RefreshTokenModel } from '../src/modules/auth/refreshToken.model.js';
+import { UserModel } from '../src/modules/auth/user.model.js';
 import { seed } from '../src/scripts/seed.js';
 import { ANALYST_CREDENTIALS, bearer, loginAsAnalyst } from './helpers/auth.js';
 import { useTestDb } from './helpers/db.js';
@@ -156,5 +157,25 @@ describe('auth', () => {
     }
     const login = await request(app).post('/api/auth/login').send(ANALYST_CREDENTIALS);
     expect(login.status).toBe(200);
+  });
+
+  it('re-seeding keeps an existing analyst password instead of resetting it', async () => {
+    const changedHash = 'changed-by-the-user';
+    await UserModel.updateOne({ userId: 'analyst' }, { passwordHash: changedHash });
+    await seed();
+    const analyst = await UserModel.findOne({ userId: 'analyst' }).lean();
+    expect(analyst?.passwordHash).toBe(changedHash);
+  });
+
+  it('applies a per-email login limit independently of the IP limit', async () => {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      await request(app)
+        .post('/api/auth/login')
+        .send({ email: 'someone@loopr.finance', password: 'x'.repeat(8) });
+    }
+    const limited = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'SOMEONE@loopr.finance', password: 'x'.repeat(8) });
+    expect(limited.status).toBe(429);
   });
 });

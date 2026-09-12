@@ -2,7 +2,7 @@ services:
   mongo:
     image: mongo:7
     container_name: loopr-mongo
-    ports: ["27017:27017"]
+    ports: ["127.0.0.1:27017:27017"]
     volumes: [mongo-data:/data/db]
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
@@ -19,11 +19,13 @@ services:
       NODE_ENV: production
       PORT: 4000
       MONGODB_URI: mongodb://mongo:27017/loopr
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-change-me-to-a-32-plus-char-secret-value}
-      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-change-me-to-another-32-plus-char-secret}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in .env (32+ random chars)}
+      JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set JWT_REFRESH_SECRET in .env (32+ random chars)}
+      SEED_ANALYST_PASSWORD: ${SEED_ANALYST_PASSWORD:-Analyst@123}
       CORS_ORIGIN: http://localhost:8080
-      SEED_ON_START: "true"
-    ports: ["4000:4000"]
+      TRUST_PROXY: "true"
+      SEED_ON_START: ${SEED_ON_START:-true}
+    ports: ["127.0.0.1:4000:4000"]
 
   web:
     build: ./frontend

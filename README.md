@@ -14,9 +14,12 @@ Full-stack assignment: JWT-secured financial analytics with interactive charts, 
 ## Quick start (Docker, everything included)
 
 ```bash
+cp .env.example .env                    # then put two random 32+ char secrets in it:
+#   openssl rand -hex 32  → JWT_ACCESS_SECRET
+#   openssl rand -hex 32  → JWT_REFRESH_SECRET
 docker compose up --build
 ```
-Then open **http://localhost:8080** and sign in with **`analyst@loopr.finance` / `Analyst@123`**. The API seeds the 300 sample transactions on first start (`SEED_ON_START=true`).
+Then open **http://localhost:8080** and sign in with **`analyst@loopr.finance` / `Analyst@123`** (override with `SEED_ANALYST_PASSWORD`). The API seeds the 300 sample transactions on first start; MongoDB and the API are bound to `127.0.0.1` only, the browser talks to the API through nginx.
 
 ## Local development
 
@@ -25,7 +28,7 @@ Prerequisites: Node ≥ 20, npm ≥ 10, Docker (for MongoDB) — or any MongoDB 
 ```bash
 npm install                      # installs all workspaces
 npm run db:up                    # MongoDB in Docker (localhost:27017)
-cp backend/.env.example backend/.env   # set the two JWT secrets (≥ 32 chars)
+cp backend/.env.example backend/.env   # set the two JWT secrets (openssl rand -hex 32; placeholders are rejected)
 npm run seed                     # idempotent: 4 users + analyst login + 300 transactions + indexes
 npm run dev                      # API on :4000, web on :5173 (Vite proxies /api)
 ```
@@ -73,12 +76,12 @@ UTF-8 with BOM (Excel-safe) · CRLF line endings · header row of human labels i
 `Transaction { id, date, amount, category: Revenue|Expense, status: Paid|Pending, userId, userProfile }` (dataset keys `user_id` / `user_profile` are mapped once, at the seed boundary). Indexes: `{date:-1}`, `{amount:1}`, `{category:1,status:1}`, `{userId:1,date:-1}`, unique `{id:1}`. One query builder (`transactions.query.ts`) turns validated filters into the Mongo filter + sort used by the list, the analytics pipelines and the export, so what you export is exactly what you see. Reads use `lean()`; count and page run in parallel; analytics use aggregation pipelines with zero-filled periods.
 
 ## Security notes
-bcrypt (cost 12) · secrets validated ≥ 32 chars at boot · refresh cookie `httpOnly; SameSite=Strict; Path=/api/auth` (`Secure` in production) · refresh-token rotation with family revocation on reuse (10 s grace for concurrent tabs) · login rate-limited (10/min/IP) · helmet, CORS allowlist, 100 kB body limit · search input regex-escaped · export columns whitelisted · pino logs redact authorization headers, cookies and passwords.
+bcrypt (cost 12) · secrets validated ≥ 32 chars at boot · refresh cookie `httpOnly; SameSite=Strict; Path=/api/auth` (`Secure` in production) · refresh-token rotation with family revocation on reuse (10 s grace for concurrent tabs; successor issued before the predecessor is retired) · login rate-limited per IP and per email (10/min each, `trust proxy` behind nginx) · timing-padded credential check · JWT algorithm pinned to HS256 · placeholder secrets rejected at boot · helmet, CORS allowlist, 100 kB body limit · search input regex-escaped · export columns whitelisted · pino logs redact authorization headers, cookies and passwords.
 
 ## Tests
-- Backend: 49 requirement-driven tests (auth lifecycle, every filter/sort/search rule, analytics vs hand-computed fixture, CSV bytes, error envelope).
+- Backend: 51 requirement-driven tests (auth lifecycle, every filter/sort/search rule, analytics vs hand-computed fixture, CSV bytes, error envelope).
 - Frontend: component + pure-function tests (URL ↔ filters, export presets, download helper, refresh-once API client, column picker, alert chips).
-- E2E: 11 Playwright scenarios at 1440 px + Pixel 7, including a real CSV download with BOM / header / row-count assertions.
+- E2E: 12 Playwright scenarios at 1440 px + Pixel 7, including a real CSV download with BOM / header / row-count assertions.
 
 ## Project layout
 ```

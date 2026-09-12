@@ -13,6 +13,7 @@ import { apiRouter } from './routes.js';
 export const createApp = () => {
   const app = express();
   app.disable('x-powered-by');
+  if (env.TRUST_PROXY) app.set('trust proxy', 1);
   app.use(requestContext);
   app.use(
     pinoHttp({

@@ -24,6 +24,7 @@ type AccessTokenPayload = { sub: string; role: UserRole };
 type RefreshTokenPayload = { sub: string; jti: string; familyId: string };
 
 export type AuthSession = {
+  jti: string;
   accessToken: string;
   expiresIn: number;
   user: PublicUser;
@@ -33,6 +34,7 @@ export type AuthSession = {
 
 const DAY_SECONDS = 86_400;
 const REFRESH_REUSE_GRACE_MS = 10_000;
+const UNKNOWN_USER_HASH = bcrypt.hashSync('unknown-user-timing-pad', 12);
 
 const toPublicUser = (user: UserRecord): PublicUser => ({
   id: user.userId,
@@ -55,6 +57,7 @@ const signSession = (
     Math.floor((refreshExpiresAt.getTime() - Date.now()) / 1000),
   );
   return {
+    jti,
     accessToken: jwt.sign(accessPayload, env.JWT_ACCESS_SECRET, {
       expiresIn: env.ACCESS_TOKEN_TTL,
     }),
@@ -83,9 +86,7 @@ const issueSession = async (
   return signSession(user, familyId, jti, refreshExpiresAt);
 };
 
-const reuseWithinGrace = async (
-  payload: RefreshTokenPayload,
-): Promise<AuthSession | null> => {
+const reuseWithinGrace = async (payload: RefreshTokenPayload): Promise<AuthSession | null> => {
   const consumedToken = await RefreshTokenModel.findOne({ jti: payload.jti }).lean();
   const rotatedAt = consumedToken?.rotatedAt;
   if (!consumedToken || !rotatedAt || !consumedToken.replacedByJti) return null;
@@ -105,7 +106,9 @@ const reuseWithinGrace = async (
 
 const parseRefreshToken = (token: string): RefreshTokenPayload | null => {
   try {
-    return jwt.verify(token, env.JWT_REFRESH_SECRET) as RefreshTokenPayload;
+    return jwt.verify(token, env.JWT_REFRESH_SECRET, {
+      algorithms: ['HS256'],
+    }) as RefreshTokenPayload;
   } catch {
     return null;
   }
@@ -116,7 +119,9 @@ const revokeFamily = (familyId: string) =>
 
 export const verifyAccessToken = (token: string): AccessTokenPayload => {
   try {
-    return jwt.verify(token, env.JWT_ACCESS_SECRET) as AccessTokenPayload;
+    return jwt.verify(token, env.JWT_ACCESS_SECRET, {
+      algorithms: ['HS256'],
+    }) as AccessTokenPayload;
   } catch (error) {
     throw error instanceof jwt.TokenExpiredError ? tokenExpired() : tokenInvalid();
   }
@@ -124,9 +129,8 @@ export const verifyAccessToken = (token: string): AccessTokenPayload => {
 
 export const login = async (email: string, password: string): Promise<AuthSession> => {
   const user = await UserModel.findOne({ email }).lean();
-  if (!user?.passwordHash) throw invalidCredentials();
-  const passwordMatches = await bcrypt.compare(password, user.passwordHash);
-  if (!passwordMatches) throw invalidCredentials();
+  const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? UNKNOWN_USER_HASH);
+  if (!user?.passwordHash || !passwordMatches) throw invalidCredentials();
   return issueSession(user, randomUUID());
 };
 
@@ -134,15 +138,17 @@ export const refreshSession = async (refreshToken: string | undefined): Promise<
   const payload = refreshToken ? parseRefreshToken(refreshToken) : null;
   if (!payload) throw refreshInvalid();
 
-  const newJti = randomUUID();
-  const rotatedToken = await RefreshTokenModel.findOneAndUpdate(
-    { jti: payload.jti, revoked: false },
-    { revoked: true, rotatedAt: new Date(), replacedByJti: newJti },
-  ).lean();
-  if (rotatedToken) {
-    const user = await UserModel.findOne({ userId: rotatedToken.userId }).lean();
+  const activeToken = await RefreshTokenModel.findOne({ jti: payload.jti, revoked: false }).lean();
+  if (activeToken) {
+    const user = await UserModel.findOne({ userId: activeToken.userId }).lean();
     if (!user) throw refreshInvalid();
-    return issueSession(user, rotatedToken.familyId, newJti);
+    const session = await issueSession(user, activeToken.familyId);
+    const rotatedToken = await RefreshTokenModel.findOneAndUpdate(
+      { jti: payload.jti, revoked: false },
+      { revoked: true, rotatedAt: new Date(), replacedByJti: session.jti },
+    ).lean();
+    if (rotatedToken) return session;
+    await RefreshTokenModel.deleteOne({ jti: session.jti });
   }
 
   const graceSession = await reuseWithinGrace(payload);
