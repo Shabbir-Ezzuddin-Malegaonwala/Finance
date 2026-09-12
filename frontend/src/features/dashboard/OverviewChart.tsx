@@ -55,10 +55,7 @@ export function OverviewChart({
   onGranularityChange: (granularity: TrendGranularity) => void;
 }) {
   return (
-    <div
-      data-testid="overview-chart"
-      className="flex h-full animate-fade-up flex-col rounded-2xl bg-card p-6"
-    >
+    <div data-testid="overview-chart" className="animate-fade-up rounded-2xl bg-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-semibold text-foreground">Overview</h2>
         <div className="flex items-center gap-4">
@@ -90,7 +87,7 @@ export function OverviewChart({
         </div>
       </div>
 
-      <div className="mt-6 min-h-[280px] flex-1">
+      <div className="mt-6 h-[320px]">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ left: 0, right: 16, top: 8 }}>
             <CartesianGrid vertical={false} strokeDasharray="4 8" stroke="hsl(var(--border))" />

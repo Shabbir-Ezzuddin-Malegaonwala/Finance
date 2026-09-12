@@ -22,5 +22,17 @@ test('overview chart renders both series and the recent transactions list', asyn
   const chart = page.getByTestId('overview-chart');
   await expect(chart.locator('svg').first()).toBeVisible();
   await expect(chart.locator('path.recharts-line-curve')).toHaveCount(2, { timeout: 10_000 });
-  await expect(page.getByTestId('recent-transactions').getByRole('listitem')).toHaveCount(5);
+  await expect(page.getByTestId('recent-transactions').getByRole('listitem')).toHaveCount(3);
+});
+
+test('dashboard has the transactions section with search, date range and a 10-row table', async () => {
+  const section = page.getByTestId('transactions-table');
+  await expect(section).toBeVisible();
+  await expect(page.getByTestId('transaction-row')).toHaveCount(10);
+  await expect(page.getByPlaceholder(/search for anything/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /date range/i })).toBeVisible();
+  await expect(page.getByTestId('transaction-row').first().locator('img')).toHaveAttribute(
+    'src',
+    /pravatar/,
+  );
 });

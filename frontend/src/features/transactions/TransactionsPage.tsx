@@ -40,7 +40,7 @@ export function TransactionsPage() {
         <FiltersBar
           filters={filters}
           onFiltersChange={setFilters}
-          title={<h2 className="text-2xl font-semibold text-foreground">All transactions</h2>}
+          title={<h2 className="text-[28px] font-bold text-foreground">All transactions</h2>}
         />
         <Button type="button" onClick={() => setExportOpen(true)} className="gap-2 rounded-full">
           <Download className="h-4 w-4" aria-hidden="true" />

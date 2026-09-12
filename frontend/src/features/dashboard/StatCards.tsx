@@ -3,9 +3,9 @@ import { animate } from 'framer-motion';
 import {
   ArrowDownRight,
   ArrowUpRight,
-  PiggyBank,
-  TrendingDown,
-  TrendingUp,
+  BadgeDollarSign,
+  CircleDollarSign,
+  CreditCard,
   Wallet,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,9 +19,9 @@ type StatDefinition = { key: StatKey; label: string; icon: typeof Wallet; testId
 
 const STAT_DEFINITIONS: StatDefinition[] = [
   { key: 'balance', label: 'Balance', icon: Wallet, testId: 'stat-balance' },
-  { key: 'revenue', label: 'Revenue', icon: TrendingUp, testId: 'stat-revenue' },
-  { key: 'expenses', label: 'Expenses', icon: TrendingDown, testId: 'stat-expenses' },
-  { key: 'savings', label: 'Savings', icon: PiggyBank, testId: 'stat-savings' },
+  { key: 'revenue', label: 'Revenue', icon: BadgeDollarSign, testId: 'stat-revenue' },
+  { key: 'expenses', label: 'Expenses', icon: CreditCard, testId: 'stat-expenses' },
+  { key: 'savings', label: 'Savings', icon: CircleDollarSign, testId: 'stat-savings' },
 ];
 
 function useAnimatedNumber(target: number) {

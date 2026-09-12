@@ -82,7 +82,9 @@ test('export modal generates a CSV with the chosen columns and auto-downloads it
   const lines = content.slice(1).trim().split('\r\n');
   expect(lines[0]).toBe('Date,Amount,Category,Status');
   expect(lines).toHaveLength(301);
-  await expect(page.getByRole('status')).toContainText(/exported 300 rows/i);
+  await expect(page.getByRole('status').filter({ hasText: /exported/i })).toContainText(
+    /exported 300 rows/i,
+  );
 });
 
 test('global topbar search deep-links into the transactions filter', async () => {

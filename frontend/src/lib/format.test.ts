@@ -20,7 +20,7 @@ describe('formatCurrency / formatSignedAmount', () => {
 
 describe('formatDate', () => {
   it('renders the contract date shape', () => {
-    expect(formatDate('2024-04-20T08:34:12.000Z')).toBe('Sat, 20 Apr 2024');
+    expect(formatDate('2024-04-20T08:34:12.000Z')).toBe('Sat,20 Apr 2024');
   });
 });
 

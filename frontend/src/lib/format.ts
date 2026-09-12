@@ -8,7 +8,7 @@ export function formatCurrency(amount: number) {
 }
 
 export function formatDate(iso: string) {
-  return format(parseISO(iso), 'EEE, d MMM yyyy');
+  return format(parseISO(iso), 'EEE,d MMM yyyy');
 }
 
 export function formatSignedAmount(amount: number, category: TransactionCategory) {

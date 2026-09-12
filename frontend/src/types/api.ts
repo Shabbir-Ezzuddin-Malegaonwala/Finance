@@ -58,12 +58,6 @@ export type TrendGranularity = 'month' | 'week' | 'day';
 
 export type TrendPoint = { period: string; revenue: number; expenses: number; net: number };
 
-export type Breakdown = {
-  byCategory: { category: TransactionCategory; total: number; count: number }[];
-  byStatus: { status: TransactionStatus; total: number; count: number }[];
-  byUser: { userId: string; userName: string; revenue: number; expenses: number; count: number }[];
-};
-
 export type AuthUser = { id: string; email: string; name: string; avatarUrl: string; role: string };
 
 export type AuthSession = { accessToken: string; expiresIn: number; user: AuthUser };

@@ -15,6 +15,5 @@ export const queryKeys = {
     summary: (filters: TransactionFilters) => ['analytics', 'summary', filters] as const,
     trends: (filters: TransactionFilters, granularity: TrendGranularity) =>
       ['analytics', 'trends', granularity, filters] as const,
-    breakdown: (filters: TransactionFilters) => ['analytics', 'breakdown', filters] as const,
   },
 };

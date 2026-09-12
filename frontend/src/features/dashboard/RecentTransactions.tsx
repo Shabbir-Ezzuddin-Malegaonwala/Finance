@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import type { Transaction } from '@/types/api';
 
 export function RecentTransactionsSkeleton() {
-  return <Skeleton className="h-[420px] rounded-2xl" />;
+  return <Skeleton className="h-[300px] rounded-2xl" />;
 }
 
 export function RecentTransactions({ transactions }: { transactions: Transaction[] }) {

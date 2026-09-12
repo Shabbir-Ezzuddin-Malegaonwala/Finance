@@ -128,4 +128,4 @@ Column labels: `id→ID`, `date→Date`, `amount→Amount`, `category→Category
 `GET /health` → `200 { status: "ok", db: "up", uptime: 123 }` | `503 { status: "degraded", db: "down" }` — runs a live `admin.ping()` against MongoDB with a 1.5 s timeout on every call.
 
 ## Seed
-`npm run seed` (backend): upserts 4 users (`user_001` Aarav Mehta, `user_002` Priya Nair, `user_003` Rohan Iyer, `user_004` Sara Khan — avatars from the dataset URL), the analyst login, and all 300 transactions by `id`; creates indexes. Idempotent.
+`npm run seed` (backend): upserts 4 users (`user_001` Aarav Mehta, `user_002` Priya Nair, `user_003` Rohan Iyer, `user_004` Sara Khan), the analyst login, and all 300 transactions by `id`; creates indexes. Idempotent. The dataset's `user_profile` host (`thispersondoesnotexist.com`) serves no image, so avatars are mapped at the seed boundary to a deterministic portrait per user (`https://i.pravatar.cc/96?img=<n>`); the UI falls back to initials if an image fails to load.

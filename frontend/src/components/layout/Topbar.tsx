@@ -60,7 +60,7 @@ export function Topbar({ title }: { title: string }) {
           <Input
             type="search"
             name="q"
-            placeholder="Search transactions…"
+            placeholder="Search..."
             aria-label="Search transactions"
             className="h-11 w-64 rounded-full border-transparent bg-surface pl-5 pr-11 lg:w-[22rem]"
           />

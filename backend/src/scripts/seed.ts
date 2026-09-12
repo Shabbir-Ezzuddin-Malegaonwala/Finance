@@ -16,7 +16,14 @@ import {
 
 const DATASET_URL = new URL('../../data/transactions.json', import.meta.url);
 const BCRYPT_COST = 12;
-const DEFAULT_AVATAR = 'https://thispersondoesnotexist.com/';
+const avatarFor = (seedIndex: number) => `https://i.pravatar.cc/96?img=${seedIndex}`;
+const AVATAR_SEED_BY_USER: Record<string, number> = {
+  user_001: 12,
+  user_002: 47,
+  user_003: 33,
+  user_004: 5,
+  analyst: 68,
+};
 
 const SEED_MEMBERS = [
   { userId: 'user_001', name: 'Aarav Mehta' },
@@ -44,18 +51,17 @@ const toTransactionRecord = (row: DatasetRow): TransactionRecord => ({
   category: row.category,
   status: row.status,
   userId: row.user_id,
-  userProfile: row.user_profile,
+  userProfile: avatarFor(AVATAR_SEED_BY_USER[row.user_id] ?? 1),
 });
 
 export const seed = async () => {
   const dataset = z.array(datasetRowSchema).parse(JSON.parse(await readFile(DATASET_URL, 'utf8')));
   const transactions = dataset.map(toTransactionRecord);
-  const avatarByUserId = new Map(transactions.map((row) => [row.userId, row.userProfile]));
   const members: UserRecord[] = SEED_MEMBERS.map(({ userId, name }) => ({
     userId,
     name,
     email: `${userId.replace('_', '')}@loopr.finance`,
-    avatarUrl: avatarByUserId.get(userId) ?? DEFAULT_AVATAR,
+    avatarUrl: avatarFor(AVATAR_SEED_BY_USER[userId] ?? 1),
     role: 'member',
   }));
   const analyst: UserRecord = {
@@ -63,7 +69,7 @@ export const seed = async () => {
     name: 'Loopr Analyst',
     email: 'analyst@loopr.finance',
     passwordHash: await bcrypt.hash(env.SEED_ANALYST_PASSWORD, BCRYPT_COST),
-    avatarUrl: DEFAULT_AVATAR,
+    avatarUrl: avatarFor(AVATAR_SEED_BY_USER.analyst ?? 1),
     role: 'analyst',
   };
   await UserModel.bulkWrite(

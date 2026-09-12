@@ -1,27 +1,29 @@
 import { useState } from 'react';
-import { BreakdownDonut, BreakdownDonutSkeleton } from '@/features/dashboard/BreakdownDonut';
+import { useSearchParams } from 'react-router-dom';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { OverviewChart, OverviewChartSkeleton } from '@/features/dashboard/OverviewChart';
 import {
   RecentTransactions,
   RecentTransactionsSkeleton,
 } from '@/features/dashboard/RecentTransactions';
 import { StatCards, StatCardsSkeleton } from '@/features/dashboard/StatCards';
-import {
-  useBreakdown,
-  useRecentTransactions,
-  useSummary,
-  useTrends,
-} from '@/features/dashboard/useAnalytics';
-import { ErrorState } from '@/components/feedback/ErrorState';
+import { useRecentTransactions, useSummary, useTrends } from '@/features/dashboard/useAnalytics';
+import { FiltersBar } from '@/features/transactions/FiltersBar';
+import { filtersToSearchParams, parseFilters, type Filters } from '@/features/transactions/filters';
+import { TransactionsTable } from '@/features/transactions/TransactionsTable';
+import { useTransactions } from '@/features/transactions/useTransactions';
 import type { TrendGranularity } from '@/types/api';
 
 export function DashboardPage() {
   const [granularity, setGranularity] = useState<TrendGranularity>('month');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const filters = parseFilters(searchParams);
+  const setFilters = (next: Filters) => setSearchParams(filtersToSearchParams(next));
 
   const summaryQuery = useSummary();
   const trendsQuery = useTrends(granularity);
-  const breakdownQuery = useBreakdown();
-  const recentQuery = useRecentTransactions(5);
+  const recentQuery = useRecentTransactions(3);
+  const transactionsQuery = useTransactions(filters);
 
   return (
     <div className="space-y-6">
@@ -37,8 +39,8 @@ export function DashboardPage() {
         <StatCardsSkeleton />
       )}
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <div className="min-h-[360px] xl:col-span-2">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-3">
+        <div className="xl:col-span-2">
           {trendsQuery.isError ? (
             <ErrorState
               title="Couldn't load trends"
@@ -68,16 +70,24 @@ export function DashboardPage() {
         </div>
       </div>
 
-      {breakdownQuery.isError ? (
-        <ErrorState
-          title="Couldn't load breakdown"
-          action={{ label: 'Retry', onClick: () => breakdownQuery.refetch() }}
+      <section className="animate-fade-up rounded-2xl bg-card p-6">
+        <FiltersBar
+          compact
+          filters={filters}
+          onFiltersChange={setFilters}
+          title={<h2 className="text-[28px] font-bold text-foreground">Transactions</h2>}
         />
-      ) : breakdownQuery.data ? (
-        <BreakdownDonut breakdown={breakdownQuery.data} />
-      ) : (
-        <BreakdownDonutSkeleton />
-      )}
+        <div className="mt-6">
+          <TransactionsTable
+            response={transactionsQuery.data}
+            isLoading={transactionsQuery.isLoading}
+            isError={transactionsQuery.isError}
+            filters={filters}
+            onFiltersChange={setFilters}
+            onRetry={() => transactionsQuery.refetch()}
+          />
+        </div>
+      </section>
     </div>
   );
 }

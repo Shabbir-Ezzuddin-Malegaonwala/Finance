@@ -2,7 +2,6 @@ import { http, HttpResponse } from 'msw';
 import type {
   ApiErrorBody,
   AuthSession,
-  Breakdown,
   Summary,
   Transaction,
   TransactionsResponse,
@@ -53,20 +52,6 @@ export const mockTrends: TrendPoint[] = [
   { period: '2024-02', revenue: 15320.13, expenses: 9974.46, net: 5345.67 },
 ];
 
-export const mockBreakdown: Breakdown = {
-  byCategory: [
-    { category: 'Revenue', total: 27320.13, count: 150 },
-    { category: 'Expense', total: 14974.46, count: 150 },
-  ],
-  byStatus: [
-    { status: 'Paid', total: 30000, count: 186 },
-    { status: 'Pending', total: 12294.59, count: 114 },
-  ],
-  byUser: [
-    { userId: 'user_001', userName: 'Aarav Mehta', revenue: 10000, expenses: 4000, count: 77 },
-  ],
-};
-
 export const mockTransactionsResponse = (
   overrides: Partial<TransactionsResponse['meta']> = {},
 ): TransactionsResponse => ({
@@ -97,5 +82,4 @@ export const handlers = [
   ),
   http.get('/api/analytics/summary', () => HttpResponse.json({ data: mockSummary() })),
   http.get('/api/analytics/trends', () => HttpResponse.json({ data: mockTrends })),
-  http.get('/api/analytics/breakdown', () => HttpResponse.json({ data: mockBreakdown })),
 ];

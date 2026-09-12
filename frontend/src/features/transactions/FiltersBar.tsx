@@ -96,10 +96,12 @@ export function FiltersBar({
   filters,
   onFiltersChange,
   title,
+  compact = false,
 }: {
   filters: Filters;
   onFiltersChange: (next: Filters) => void;
   title?: ReactNode;
+  compact?: boolean;
 }) {
   const [searchText, setSearchText] = useState(filters.q);
   const debouncedSearch = useDebouncedValue(searchText, 300);
@@ -169,86 +171,88 @@ export function FiltersBar({
         <DateRangeFilter filters={filters} onChange={applyChange} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <Input
-            type="number"
-            inputMode="decimal"
-            aria-label="Minimum amount"
-            placeholder="Min $"
-            value={filters.amountMin ?? ''}
-            onChange={(event) =>
-              applyChange({
-                amountMin: event.target.value === '' ? null : Number(event.target.value),
-              })
-            }
-            className="h-10 w-24 rounded-full border-transparent bg-surface"
+      {compact ? null : (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Input
+              type="number"
+              inputMode="decimal"
+              aria-label="Minimum amount"
+              placeholder="Min $"
+              value={filters.amountMin ?? ''}
+              onChange={(event) =>
+                applyChange({
+                  amountMin: event.target.value === '' ? null : Number(event.target.value),
+                })
+              }
+              className="h-10 w-24 rounded-full border-transparent bg-surface"
+            />
+            <span className="text-muted-foreground">–</span>
+            <Input
+              type="number"
+              inputMode="decimal"
+              aria-label="Maximum amount"
+              placeholder="Max $"
+              value={filters.amountMax ?? ''}
+              onChange={(event) =>
+                applyChange({
+                  amountMax: event.target.value === '' ? null : Number(event.target.value),
+                })
+              }
+              className="h-10 w-24 rounded-full border-transparent bg-surface"
+            />
+          </div>
+
+          <MultiSelectFilter
+            label="Category"
+            testId="filter-category"
+            options={[
+              { value: 'Revenue', label: 'Revenue' },
+              { value: 'Expense', label: 'Expense' },
+            ]}
+            selected={filters.category}
+            onChange={(values) => applyChange({ category: values as Filters['category'] })}
           />
-          <span className="text-muted-foreground">–</span>
-          <Input
-            type="number"
-            inputMode="decimal"
-            aria-label="Maximum amount"
-            placeholder="Max $"
-            value={filters.amountMax ?? ''}
-            onChange={(event) =>
-              applyChange({
-                amountMax: event.target.value === '' ? null : Number(event.target.value),
-              })
-            }
-            className="h-10 w-24 rounded-full border-transparent bg-surface"
+
+          <MultiSelectFilter
+            label="Status"
+            testId="filter-status"
+            options={[
+              { value: 'Paid', label: 'Paid' },
+              { value: 'Pending', label: 'Pending' },
+            ]}
+            selected={filters.status}
+            onChange={(values) => applyChange({ status: values as Filters['status'] })}
           />
+
+          <MultiSelectFilter
+            label="User"
+            testId="filter-user"
+            options={(usersQuery.data ?? []).map((user) => ({
+              value: user.userId,
+              label: user.name,
+            }))}
+            selected={filters.userId}
+            onChange={(values) => applyChange({ userId: values })}
+            renderOption={(option) => {
+              const user = usersQuery.data?.find((entry) => entry.userId === option.value);
+              return (
+                <span className="inline-flex items-center gap-2">
+                  {user ? <Avatar src={user.avatarUrl} name={user.name} size={20} /> : null}
+                  {option.label}
+                </span>
+              );
+            }}
+          />
+
+          {hasActiveFilters(filters) ? (
+            <Button type="button" variant="ghost" size="sm" className="gap-1" onClick={clearAll}>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              Clear filters
+            </Button>
+          ) : null}
         </div>
-
-        <MultiSelectFilter
-          label="Category"
-          testId="filter-category"
-          options={[
-            { value: 'Revenue', label: 'Revenue' },
-            { value: 'Expense', label: 'Expense' },
-          ]}
-          selected={filters.category}
-          onChange={(values) => applyChange({ category: values as Filters['category'] })}
-        />
-
-        <MultiSelectFilter
-          label="Status"
-          testId="filter-status"
-          options={[
-            { value: 'Paid', label: 'Paid' },
-            { value: 'Pending', label: 'Pending' },
-          ]}
-          selected={filters.status}
-          onChange={(values) => applyChange({ status: values as Filters['status'] })}
-        />
-
-        <MultiSelectFilter
-          label="User"
-          testId="filter-user"
-          options={(usersQuery.data ?? []).map((user) => ({
-            value: user.userId,
-            label: user.name,
-          }))}
-          selected={filters.userId}
-          onChange={(values) => applyChange({ userId: values })}
-          renderOption={(option) => {
-            const user = usersQuery.data?.find((entry) => entry.userId === option.value);
-            return (
-              <span className="inline-flex items-center gap-2">
-                {user ? <Avatar src={user.avatarUrl} name={user.name} size={20} /> : null}
-                {option.label}
-              </span>
-            );
-          }}
-        />
-
-        {hasActiveFilters(filters) ? (
-          <Button type="button" variant="ghost" size="sm" className="gap-1" onClick={clearAll}>
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
-            Clear filters
-          </Button>
-        ) : null}
-      </div>
+      )}
     </div>
   );
 }

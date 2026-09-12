@@ -47,8 +47,8 @@ Open http://localhost:5173 → sign in with the credentials above.
 ## Using the app
 
 1. **Login** — JWT access token (15 min, kept in memory) + httpOnly refresh cookie (7 days, rotated on every refresh; reuse after rotation revokes the session family). Logout revokes server-side.
-2. **Dashboard** — Balance / Revenue / Expenses / Savings cards (with Δ vs the previous period when a date range is active), Income-vs-Expenses trend (monthly / weekly / daily), category & status breakdown, five most recent transactions.
-3. **Transactions** — server-side pagination (10/25/50), column sorting with `aria-sort` indicators, debounced real-time search across id, amount, user, category and status, and filters for date range, amount range, category, status and user. Filters live in the URL, so any view is shareable. Press `/` to focus search, `Esc` to clear.
+2. **Dashboard** — laid out like the Figma: Balance / Revenue / Expenses / Savings cards, Income-vs-Expenses trend (monthly / weekly / daily), the three most recent transactions, and a Transactions section (search + date range + sortable, paginated table).
+3. **Transactions page** — everything on the dashboard table plus the full filter set and export: server-side pagination (10/25/50), column sorting with `aria-sort` indicators, debounced real-time search across id, amount, user, category and status, and filters for date range, amount range, category, status and user. Filters live in the URL, so any view is shareable. Press `/` to focus search, `Esc` to clear.
 4. **Export CSV** — pick and reorder columns (drag the chips), use a preset (Finance summary · Audit trail · Everything), preview the first rows, name the file, and generate. The CSV honours the current filters and sort, streams from the API and downloads automatically; the last configuration is remembered.
 5. **Errors** — every API error carries a stable `code`; the UI shows them as dismissible alert chips ("Email or password is incorrect", "Session expired", "Can't reach the server", …).
 
