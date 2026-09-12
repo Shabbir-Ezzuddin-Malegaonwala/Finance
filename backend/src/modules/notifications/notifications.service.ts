@@ -9,7 +9,7 @@ import {
 } from './notification.model.js';
 import type { NotificationListQuery } from './notifications.schemas.js';
 
-const LARGE_AMOUNT_THRESHOLD = 4000;
+const LARGE_MULTIPLIER = 2;
 
 const MONTH_NAMES = [
   'January',
@@ -45,56 +45,76 @@ export const deriveNotifications = (
   userNames: Map<string, string>,
 ): DerivedNotification[] => {
   const notifications: DerivedNotification[] = [];
-  const monthlyTotals = new Map<string, { revenue: number; expenses: number }>();
+  const months = new Map<
+    string,
+    {
+      revenue: number;
+      expenses: number;
+      pendingIn: number;
+      pendingOut: number;
+      pendingCount: number;
+    }
+  >();
+  const average =
+    transactions.reduce((sum, transaction) => sum + transaction.amount, 0) /
+    Math.max(transactions.length, 1);
+  const largeThreshold = average * LARGE_MULTIPLIER;
 
   for (const transaction of transactions) {
-    const userName = userNames.get(transaction.userId) ?? transaction.userId;
-    const amountLabel = `$${transaction.amount.toFixed(2)} · ${dayLabel(transaction.date)}`;
-
+    const key = monthKey(transaction.date);
+    const month = months.get(key) ?? {
+      revenue: 0,
+      expenses: 0,
+      pendingIn: 0,
+      pendingOut: 0,
+      pendingCount: 0,
+    };
+    if (transaction.category === 'Revenue') month.revenue += transaction.amount;
+    else month.expenses += transaction.amount;
     if (transaction.status === 'Pending') {
-      const title =
-        transaction.category === 'Expense'
-          ? `Pending expense to ${userName}`
-          : `Pending revenue from ${userName}`;
-      notifications.push({
-        key: `pending-${transaction.id}`,
-        type: 'pending',
-        title,
-        body: amountLabel,
-        amount: transaction.amount,
-        transactionId: transaction.id,
-        createdAt: transaction.date,
-      });
+      month.pendingCount += 1;
+      if (transaction.category === 'Revenue') month.pendingIn += transaction.amount;
+      else month.pendingOut += transaction.amount;
     }
+    months.set(key, month);
 
-    if (transaction.amount >= LARGE_AMOUNT_THRESHOLD) {
+    if (transaction.amount >= largeThreshold) {
+      const userName = userNames.get(transaction.userId) ?? transaction.userId;
       notifications.push({
         key: `large-${transaction.id}`,
         type: 'large',
         title:
-          transaction.category === 'Revenue' ? 'Large revenue received' : 'Large expense recorded',
-        body: amountLabel,
+          transaction.category === 'Revenue'
+            ? `Unusually large revenue · ${userName}`
+            : `Unusually large expense · ${userName}`,
+        body: `$${transaction.amount.toFixed(2)} on ${dayLabel(transaction.date)} · ${Math.round(transaction.amount / average)}× the average transaction`,
         amount: transaction.amount,
         transactionId: transaction.id,
         createdAt: transaction.date,
       });
     }
-
-    const key = monthKey(transaction.date);
-    const totals = monthlyTotals.get(key) ?? { revenue: 0, expenses: 0 };
-    if (transaction.category === 'Revenue') totals.revenue += transaction.amount;
-    else totals.expenses += transaction.amount;
-    monthlyTotals.set(key, totals);
   }
 
-  for (const [key, totals] of monthlyTotals) {
-    const [year, month] = key.split('-').map(Number);
-    const net = totals.revenue - totals.expenses;
+  for (const [key, month] of months) {
+    const [year, monthIndex] = key.split('-').map(Number);
+    const label = `${MONTH_NAMES[monthIndex! - 1]} ${year}`;
+    if (month.pendingCount > 0) {
+      notifications.push({
+        key: `pending-${key}`,
+        type: 'pending',
+        title: `${label}: ${month.pendingCount} pending transaction${month.pendingCount === 1 ? '' : 's'}`,
+        body: `$${month.pendingIn.toFixed(2)} receivable · $${month.pendingOut.toFixed(2)} payable`,
+        amount: month.pendingIn + month.pendingOut,
+        transactionId: null,
+        createdAt: monthEnd(key),
+      });
+    }
+    const net = month.revenue - month.expenses;
     notifications.push({
       key: `monthly-${key}`,
       type: 'summary',
-      title: `${MONTH_NAMES[month! - 1]} ${year} summary`,
-      body: `Revenue $${totals.revenue.toFixed(2)} · Expenses $${totals.expenses.toFixed(2)} · Net $${net.toFixed(2)}`,
+      title: `${label} summary`,
+      body: `Revenue $${month.revenue.toFixed(2)} · Expenses $${month.expenses.toFixed(2)} · Net $${net.toFixed(2)}`,
       amount: null,
       transactionId: null,
       createdAt: monthEnd(key),

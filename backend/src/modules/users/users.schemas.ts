@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import {
   DATE_FORMATS,
-  EMAIL_DIGESTS,
   EXPORT_PRESETS,
   NUMBER_LOCALES,
   PREFERENCE_GRANULARITIES,
@@ -27,7 +26,6 @@ export const preferencesBodySchema = z.object({
   numberLocale: z.enum(NUMBER_LOCALES),
   defaultGranularity: z.enum(PREFERENCE_GRANULARITIES),
   defaultExportPreset: z.enum(EXPORT_PRESETS),
-  emailDigest: z.enum(EMAIL_DIGESTS),
 });
 
 export type PreferencesBody = z.infer<typeof preferencesBodySchema>;

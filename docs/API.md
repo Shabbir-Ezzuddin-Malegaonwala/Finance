@@ -19,6 +19,7 @@ List endpoints return `{ data: T[], meta: {...} }`; single resources return `{ d
 | `AUTH_INVALID_CREDENTIALS` | 401 | wrong email/password |
 | `AUTH_TOKEN_MISSING` · `AUTH_TOKEN_EXPIRED` · `AUTH_TOKEN_INVALID` | 401 | bearer problems (client refreshes once on `AUTH_TOKEN_EXPIRED`) |
 | `AUTH_REFRESH_INVALID` | 401 | refresh cookie missing / revoked / reused after rotation |
+| `EMAIL_ALREADY_EXISTS` | 409 | sign-up with an email that already has an account |
 | `VALIDATION_FAILED` | 400 | Zod failure; `context.issues[]` |
 | `RATE_LIMITED` | 429 | login: >10 / minute / IP (`LOGIN_RATE_LIMIT_PER_MINUTE`); refresh: >60 / minute / IP (`REFRESH_RATE_LIMIT_PER_MINUTE`) |
 | `ROUTE_NOT_FOUND` | 404 | unknown `/api/*` path (unauthenticated requests hit `AUTH_TOKEN_MISSING` first) |
@@ -45,6 +46,9 @@ type Transaction = {
 Dataset keys `user_id` / `user_profile` are mapped to `userId` / `userProfile` at the seed boundary and never leak past it.
 
 ## Auth
+
+### `POST /auth/register`
+Body `{ name: string(2..60), email: string, password: string(8..72) }` → `201` with the same payload + refresh cookie as login (role `analyst`). Duplicate email (case-insensitive) → `EMAIL_ALREADY_EXISTS` (409). Rate-limited like login. Every account sees the same company workspace; transactions are loaded by the administrator's import (the seed), Loopr is the analysis and reporting layer.
 
 ### `POST /auth/login`
 Body `{ email: string, password: string }` → `200 { data: { accessToken: string, expiresIn: 900, user: { id, email, name, avatarUrl, role } } }` and sets cookie `refreshToken` (httpOnly, SameSite=Strict, Path=/api/auth, 7d).
@@ -152,7 +156,6 @@ type Preferences = {
   numberLocale: 'en-US' | 'en-IN' | 'en-GB' | 'de-DE'; // default 'en-US' (currency stays USD)
   defaultGranularity: 'month' | 'week' | 'day';        // default 'month'
   defaultExportPreset: 'finance-summary' | 'audit-trail' | 'everything'; // default 'finance-summary'
-  emailDigest: 'off' | 'weekly' | 'monthly';           // default 'off' (stored only — no mailer in scope)
 }
 ```
 `GET /users/me/preferences` → `200 { data: Preferences }` · `PUT /users/me/preferences` body = full `Preferences` (all keys, validated enums) → `200 { data: Preferences }`. Stored on the user document (`preferences` sub-document, defaults applied when absent).

@@ -16,7 +16,6 @@ const DEFAULT_PREFERENCES = {
   numberLocale: 'en-US',
   defaultGranularity: 'month',
   defaultExportPreset: 'finance-summary',
-  emailDigest: 'off',
 };
 
 describe('users', () => {

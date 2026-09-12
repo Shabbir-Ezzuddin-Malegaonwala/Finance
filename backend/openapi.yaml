@@ -56,6 +56,31 @@ paths:
               schema: { $ref: '#/components/schemas/ErrorEnvelope' }
         '429': { $ref: '#/components/responses/RateLimited' }
 
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: Create an account and sign in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        '201':
+          description: Account created; same payload and refresh cookie as login
+        '409':
+          description: EMAIL_ALREADY_EXISTS
+        '400':
+          description: VALIDATION_FAILED
+        '429':
+          description: RATE_LIMITED
   /auth/refresh:
     post:
       tags: [Auth]
@@ -906,7 +931,7 @@ components:
     Preferences:
       type: object
       required:
-        [pageSize, dateFormat, numberLocale, defaultGranularity, defaultExportPreset, emailDigest]
+        [pageSize, dateFormat, numberLocale, defaultGranularity, defaultExportPreset]
       properties:
         pageSize: { type: integer, enum: [10, 25, 50, 100], default: 10 }
         dateFormat:
@@ -922,7 +947,6 @@ components:
           type: string
           enum: [finance-summary, audit-trail, everything]
           default: finance-summary
-        emailDigest: { type: string, enum: [off, weekly, monthly], default: off }
 
     Session:
       type: object

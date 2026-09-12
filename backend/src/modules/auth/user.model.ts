@@ -9,7 +9,6 @@ export const DATE_FORMATS = ['EEE,d MMM yyyy', 'dd/MM/yyyy', 'yyyy-MM-dd', 'MMM 
 export const NUMBER_LOCALES = ['en-US', 'en-IN', 'en-GB', 'de-DE'] as const;
 export const PREFERENCE_GRANULARITIES = ['month', 'week', 'day'] as const;
 export const EXPORT_PRESETS = ['finance-summary', 'audit-trail', 'everything'] as const;
-export const EMAIL_DIGESTS = ['off', 'weekly', 'monthly'] as const;
 
 export type Preferences = {
   pageSize: (typeof PAGE_SIZES)[number];
@@ -17,7 +16,6 @@ export type Preferences = {
   numberLocale: (typeof NUMBER_LOCALES)[number];
   defaultGranularity: (typeof PREFERENCE_GRANULARITIES)[number];
   defaultExportPreset: (typeof EXPORT_PRESETS)[number];
-  emailDigest: (typeof EMAIL_DIGESTS)[number];
 };
 
 export const DEFAULT_PREFERENCES: Preferences = {
@@ -26,7 +24,6 @@ export const DEFAULT_PREFERENCES: Preferences = {
   numberLocale: 'en-US',
   defaultGranularity: 'month',
   defaultExportPreset: 'finance-summary',
-  emailDigest: 'off',
 };
 
 const preferencesSchema = new Schema<Preferences>(
@@ -47,11 +44,6 @@ const preferencesSchema = new Schema<Preferences>(
       type: String,
       enum: EXPORT_PRESETS,
       default: DEFAULT_PREFERENCES.defaultExportPreset,
-    },
-    emailDigest: {
-      type: String,
-      enum: EMAIL_DIGESTS,
-      default: DEFAULT_PREFERENCES.emailDigest,
     },
   },
   { _id: false },

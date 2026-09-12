@@ -143,7 +143,6 @@ describe('auth', () => {
         numberLocale: 'en-US',
         defaultGranularity: 'month',
         defaultExportPreset: 'finance-summary',
-        emailDigest: 'off',
       },
       createdAt: expect.any(String),
     });
@@ -310,5 +309,50 @@ describe('sessions', () => {
     await request(app).post('/api/auth/logout').set('Cookie', refreshCookie);
     const afterLogout = await request(app).get('/api/auth/me').set(bearer(accessToken));
     expect(afterLogout.status).toBe(401);
+  });
+
+  describe('register', () => {
+    const newUser = { name: 'Nadia Rahman', email: 'nadia@loopr.finance', password: 'Nadia@12345' };
+
+    it('creates an account, signs the user in and returns the profile with default preferences', async () => {
+      const response = await request(app).post('/api/auth/register').send(newUser);
+      expect(response.status).toBe(201);
+      expect(response.body.data.user).toMatchObject({
+        name: newUser.name,
+        email: newUser.email,
+        role: 'analyst',
+      });
+      expect(response.body.data.user.preferences.pageSize).toBe(10);
+      expect(response.get('Set-Cookie')?.[0]).toMatch(/refreshToken=/);
+      const list = await request(app)
+        .get('/api/transactions?limit=1')
+        .set(bearer(response.body.data.accessToken as string));
+      expect(list.status).toBe(200);
+    });
+
+    it('rejects a duplicate email with EMAIL_ALREADY_EXISTS', async () => {
+      await request(app).post('/api/auth/register').send(newUser);
+      const duplicate = await request(app)
+        .post('/api/auth/register')
+        .send({ ...newUser, email: 'NADIA@loopr.finance' });
+      expect(duplicate.status).toBe(409);
+      expect(duplicate.body.code).toBe('EMAIL_ALREADY_EXISTS');
+    });
+
+    it('validates name, email and password', async () => {
+      const response = await request(app)
+        .post('/api/auth/register')
+        .send({ name: 'N', email: 'not-an-email', password: 'short' });
+      expect(response.status).toBe(400);
+      expect(response.body.code).toBe('VALIDATION_FAILED');
+    });
+
+    it('lets the new user log in afterwards', async () => {
+      await request(app).post('/api/auth/register').send(newUser);
+      const login = await request(app)
+        .post('/api/auth/login')
+        .send({ email: newUser.email, password: newUser.password });
+      expect(login.status).toBe(200);
+    });
   });
 });

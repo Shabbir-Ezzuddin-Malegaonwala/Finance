@@ -12,8 +12,9 @@ import {
   refreshHandler,
   revokeOtherSessionsHandler,
   revokeSessionHandler,
+  registerHandler,
 } from './auth.controller.js';
-import { loginBodySchema, sessionIdParamsSchema } from './auth.schemas.js';
+import { loginBodySchema, registerBodySchema, sessionIdParamsSchema } from './auth.schemas.js';
 
 export const authRateLimitStores = {
   login: new MemoryStore(),
@@ -65,6 +66,12 @@ authRouter.post(
   loginByEmailRateLimiter,
   validate('body', loginBodySchema),
   loginHandler,
+);
+authRouter.post(
+  '/register',
+  loginRateLimiter,
+  validate('body', registerBodySchema),
+  registerHandler,
 );
 authRouter.post('/refresh', refreshRateLimiter, refreshHandler);
 authRouter.post('/logout', logoutHandler);

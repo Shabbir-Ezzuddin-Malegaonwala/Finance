@@ -11,32 +11,29 @@ const app = createApp();
 
 useTestDb();
 
-const USER_NAMES = new Map([
-  ['user_001', 'Aarav Mehta'],
-  ['user_002', 'Priya Nair'],
-  ['user_003', 'Rohan Iyer'],
-  ['user_004', 'Sara Khan'],
-]);
-
 const toTransactionRecord = (row: (typeof fixtureRows)[number]) => ({
   ...row,
   userProfile: 'https://example.com/a.png',
 });
 
 describe('deriveNotifications', () => {
-  it('derives one pending notification per Pending row, one large per row >= 4000, and 12 monthly summaries', () => {
-    const notifications = deriveNotifications(fixtureRows.map(toTransactionRecord), USER_NAMES);
-
+  it('derives one pending digest per month with pending rows, large items at 2x the average, and 12 monthly summaries', () => {
+    const userNames = new Map(fixtureRows.map((row) => [row.userId, row.userId]));
+    const notifications = deriveNotifications(fixtureRows.map(toTransactionRecord), userNames);
     const pending = notifications.filter((notification) => notification.type === 'pending');
     const large = notifications.filter((notification) => notification.type === 'large');
     const summary = notifications.filter((notification) => notification.type === 'summary');
-
-    expect(pending).toHaveLength(fixtureRows.filter((row) => row.status === 'Pending').length);
-    expect(large).toHaveLength(fixtureRows.filter((row) => row.amount >= 4000).length);
-    expect(summary).toHaveLength(12);
-    expect(new Set(notifications.map((notification) => notification.key)).size).toBe(
-      notifications.length,
+    const average = fixtureRows.reduce((sum, row) => sum + row.amount, 0) / fixtureRows.length;
+    const monthsWithPending = new Set(
+      fixtureRows
+        .filter((row) => row.status === 'Pending')
+        .map((row) => row.date.toISOString().slice(0, 7)),
     );
+
+    expect(pending).toHaveLength(monthsWithPending.size);
+    expect(large).toHaveLength(fixtureRows.filter((row) => row.amount >= average * 2).length);
+    expect(summary).toHaveLength(12);
+    expect(pending[0]?.title).toMatch(/pending transaction/);
   });
 });
 

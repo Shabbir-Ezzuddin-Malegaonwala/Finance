@@ -8,6 +8,7 @@ import {
   sessionNotFound,
   tokenExpired,
   tokenInvalid,
+  emailAlreadyExists,
 } from '../../lib/errors.js';
 import { RefreshTokenModel, type RefreshTokenRecord } from './refreshToken.model.js';
 import {
@@ -55,6 +56,7 @@ export type AuthSession = {
 
 const DAY_SECONDS = 86_400;
 const REFRESH_REUSE_GRACE_MS = 10_000;
+const BCRYPT_COST = 12;
 const UNKNOWN_USER_HASH = bcrypt.hashSync('unknown-user-timing-pad', 12);
 
 export const toPublicUser = (user: UserRecord): PublicUser => ({
@@ -165,6 +167,26 @@ export const login = async (
   const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? UNKNOWN_USER_HASH);
   if (!user?.passwordHash || !passwordMatches) throw invalidCredentials();
   return issueSession(user, randomUUID(), undefined, meta);
+};
+
+export const register = async (
+  input: { name: string; email: string; password: string },
+  meta: LoginMeta,
+): Promise<AuthSession> => {
+  if (await UserModel.exists({ email: input.email })) throw emailAlreadyExists();
+  const userId = `user_${randomUUID().slice(0, 8)}`;
+  const created = await UserModel.create({
+    userId,
+    name: input.name,
+    email: input.email,
+    passwordHash: await bcrypt.hash(input.password, BCRYPT_COST),
+    avatarUrl: `https://i.pravatar.cc/96?u=${encodeURIComponent(input.email)}`,
+    role: 'analyst',
+  }).catch((error: { code?: number }) => {
+    if (error.code === 11000) throw emailAlreadyExists();
+    throw error;
+  });
+  return issueSession(created.toObject(), randomUUID(), undefined, meta);
 };
 
 export const refreshSession = async (refreshToken: string | undefined): Promise<AuthSession> => {

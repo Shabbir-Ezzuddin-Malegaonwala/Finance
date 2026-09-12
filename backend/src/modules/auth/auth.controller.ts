@@ -1,7 +1,7 @@
 import type { CookieOptions, Request, Response } from 'express';
 import { env } from '../../config/env.js';
 import { asyncHandler } from '../../middleware/errorHandler.js';
-import type { LoginBody } from './auth.schemas.js';
+import type { LoginBody, RegisterBody } from './auth.schemas.js';
 import type { SessionIdParams } from './auth.schemas.js';
 import {
   getCurrentUser,
@@ -12,6 +12,7 @@ import {
   revokeOtherFamilies,
   revokeSession,
   type AuthSession,
+  register,
 } from './auth.service.js';
 
 const REFRESH_COOKIE = 'refreshToken';
@@ -36,9 +37,19 @@ const sendSession = (req: Request, res: Response, session: AuthSession) => {
   });
 };
 
+const loginMeta = (req: Request) => ({
+  userAgent: req.get('user-agent') ?? null,
+  ip: req.ip ?? null,
+});
+
 export const loginHandler = asyncHandler<never, LoginBody>(async (req, res) => {
-  const meta = { userAgent: req.get('user-agent') ?? null, ip: req.ip ?? null };
-  sendSession(req, res, await login(req.body.email, req.body.password, meta));
+  sendSession(req, res, await login(req.body.email, req.body.password, loginMeta(req)));
+});
+
+export const registerHandler = asyncHandler<never, RegisterBody>(async (req, res) => {
+  const session = await register(req.body, loginMeta(req));
+  res.status(201);
+  sendSession(req, res, session);
 });
 
 export const refreshHandler = asyncHandler(async (req, res) => {

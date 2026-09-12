@@ -10,6 +10,7 @@ export type ErrorCode =
   | 'ROUTE_NOT_FOUND'
   | 'EXPORT_NO_COLUMNS'
   | 'PASSWORD_INCORRECT'
+  | 'EMAIL_ALREADY_EXISTS'
   | 'SESSION_NOT_FOUND'
   | 'NOTIFICATION_NOT_FOUND'
   | 'REPORT_NOT_FOUND'
@@ -31,6 +32,9 @@ export class AppError extends Error {
     this.name = 'AppError';
   }
 }
+
+export const emailAlreadyExists = () =>
+  new AppError('EMAIL_ALREADY_EXISTS', 'Email is already registered', 409);
 
 export const invalidCredentials = () =>
   new AppError('AUTH_INVALID_CREDENTIALS', 'Email or password is incorrect', 401);
