@@ -1,9 +1,17 @@
 import { useState } from 'react';
 import { BreakdownDonut, BreakdownDonutSkeleton } from '@/features/dashboard/BreakdownDonut';
 import { OverviewChart, OverviewChartSkeleton } from '@/features/dashboard/OverviewChart';
-import { RecentTransactions, RecentTransactionsSkeleton } from '@/features/dashboard/RecentTransactions';
+import {
+  RecentTransactions,
+  RecentTransactionsSkeleton,
+} from '@/features/dashboard/RecentTransactions';
 import { StatCards, StatCardsSkeleton } from '@/features/dashboard/StatCards';
-import { useBreakdown, useRecentTransactions, useSummary, useTrends } from '@/features/dashboard/useAnalytics';
+import {
+  useBreakdown,
+  useRecentTransactions,
+  useSummary,
+  useTrends,
+} from '@/features/dashboard/useAnalytics';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import type { TrendGranularity } from '@/types/api';
 
@@ -37,7 +45,11 @@ export function DashboardPage() {
               action={{ label: 'Retry', onClick: () => trendsQuery.refetch() }}
             />
           ) : trendsQuery.data ? (
-            <OverviewChart data={trendsQuery.data} granularity={granularity} onGranularityChange={setGranularity} />
+            <OverviewChart
+              data={trendsQuery.data}
+              granularity={granularity}
+              onGranularityChange={setGranularity}
+            />
           ) : (
             <OverviewChartSkeleton />
           )}

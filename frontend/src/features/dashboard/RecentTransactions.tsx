@@ -31,7 +31,9 @@ export function RecentTransactions({ transactions }: { transactions: Transaction
                 <p className="text-xs text-muted-foreground">
                   {transaction.category === 'Revenue' ? 'Transfer from' : 'Transfer to'}
                 </p>
-                <p className="truncate text-sm font-medium text-foreground">{transaction.userName}</p>
+                <p className="truncate text-sm font-medium text-foreground">
+                  {transaction.userName}
+                </p>
               </div>
               <span
                 className={cn(

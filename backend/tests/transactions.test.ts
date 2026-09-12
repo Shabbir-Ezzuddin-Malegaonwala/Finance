@@ -249,4 +249,30 @@ describe('transactions', () => {
       { userId: 'user_004', name: 'Sara Khan', avatarUrl: expect.any(String) },
     ]);
   });
+
+  it('treats empty amount params as absent instead of zero', async () => {
+    const { accessToken } = await loginAsAnalyst(app);
+    const response = await request(app)
+      .get('/api/transactions?amountMin=&amountMax=')
+      .set(bearer(accessToken));
+    expect(response.status).toBe(200);
+    expect(response.body.meta.total).toBe(300);
+  });
+
+  it('only treats plain decimals as a numeric search', async () => {
+    const { accessToken } = await loginAsAnalyst(app);
+    const scientific = await request(app).get('/api/transactions?q=1e2').set(bearer(accessToken));
+    expect(scientific.body.meta.total).toBe(0);
+    const plain = await request(app).get('/api/transactions?q=100').set(bearer(accessToken));
+    const rows = plain.body.data as { id: number; amount: number }[];
+    expect(rows.every((row) => row.id === 100 || row.amount === 100)).toBe(true);
+  });
+
+  it('accepts a lowercase bearer scheme', async () => {
+    const { accessToken } = await loginAsAnalyst(app);
+    const response = await request(app)
+      .get('/api/transactions?limit=1')
+      .set('Authorization', `bearer ${accessToken}`);
+    expect(response.status).toBe(200);
+  });
 });

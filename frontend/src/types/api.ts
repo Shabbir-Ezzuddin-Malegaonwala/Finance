@@ -112,7 +112,16 @@ export const EXPORT_COLUMN_LABELS: Record<ExportColumn, string> = {
 
 export type ExportFilters = Partial<
   Record<
-    'q' | 'dateFrom' | 'dateTo' | 'amountMin' | 'amountMax' | 'category' | 'status' | 'userId' | 'sort' | 'order',
+    | 'q'
+    | 'dateFrom'
+    | 'dateTo'
+    | 'amountMin'
+    | 'amountMax'
+    | 'category'
+    | 'status'
+    | 'userId'
+    | 'sort'
+    | 'order',
     string | number
   >
 >;

@@ -41,7 +41,11 @@ describe('TransactionsTable', () => {
     expect(dateHeader).toHaveAttribute('aria-sort', 'descending');
 
     fireEvent.click(screen.getByRole('button', { name: /^date/i }));
-    expect(onFiltersChange).toHaveBeenCalledWith({ ...DEFAULT_FILTERS, sort: 'date', order: 'asc' });
+    expect(onFiltersChange).toHaveBeenCalledWith({
+      ...DEFAULT_FILTERS,
+      sort: 'date',
+      order: 'asc',
+    });
 
     const amountHeader = screen.getByRole('columnheader', { name: /amount/i });
     expect(amountHeader).toHaveAttribute('aria-sort', 'none');

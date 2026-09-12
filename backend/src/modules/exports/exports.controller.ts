@@ -9,5 +9,10 @@ export const exportTransactionsHandler = asyncHandler<never, ExportRequest>(asyn
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
   res.setHeader('X-Row-Count', String(rowCount));
-  await pipeline(rows, createCsvStream(req.body.columns), res);
+  await pipeline(rows, createCsvStream(req.body.columns), res).catch(
+    (error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ERR_STREAM_PREMATURE_CLOSE') throw error;
+      req.log.info({ rowCount }, 'csv download aborted by client');
+    },
+  );
 });

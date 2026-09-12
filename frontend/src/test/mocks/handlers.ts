@@ -90,7 +90,9 @@ export const handlers = [
   http.get('/api/transactions', () => HttpResponse.json(mockTransactionsResponse())),
   http.get('/api/transactions/users', () =>
     HttpResponse.json({
-      data: [{ userId: 'user_001', name: 'Aarav Mehta', avatarUrl: 'https://example.com/avatar.png' }],
+      data: [
+        { userId: 'user_001', name: 'Aarav Mehta', avatarUrl: 'https://example.com/avatar.png' },
+      ],
     }),
   ),
   http.get('/api/analytics/summary', () => HttpResponse.json({ data: mockSummary() })),

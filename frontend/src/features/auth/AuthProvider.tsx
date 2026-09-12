@@ -77,6 +77,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const sessionLost = restoreStatus === 'authenticated' && accessToken === null;
 
+  useEffect(() => {
+    if (!sessionLost) return;
+    removeStorage(SESSION_FLAG);
+    queryClient.clear();
+  }, [sessionLost, queryClient]);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user: sessionLost ? null : user,

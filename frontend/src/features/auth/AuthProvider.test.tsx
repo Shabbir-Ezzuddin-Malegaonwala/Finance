@@ -44,7 +44,11 @@ describe('AuthProvider session restore gating', () => {
       http.post('/api/auth/refresh', () => {
         refreshCalls += 1;
         return HttpResponse.json({
-          data: { accessToken: 'x', expiresIn: 900, user: { id: '1', email: 'a@b.com', name: 'A', avatarUrl: '', role: 'analyst' } },
+          data: {
+            accessToken: 'x',
+            expiresIn: 900,
+            user: { id: '1', email: 'a@b.com', name: 'A', avatarUrl: '', role: 'analyst' },
+          },
         });
       }),
     );

@@ -10,7 +10,7 @@ export function writeStorage(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    // storage unavailable, nothing to persist
+    return;
   }
 }
 
@@ -18,6 +18,6 @@ export function removeStorage(key: string): void {
   try {
     window.localStorage.removeItem(key);
   } catch {
-    // storage unavailable, nothing to remove
+    return;
   }
 }

@@ -12,9 +12,9 @@ function renderPicker(selected: ExportColumn[]) {
 describe('ColumnPicker', () => {
   it('renders selected chips in the given order, not preset column order', () => {
     renderPicker(['status', 'date', 'id']);
-    const chipLabels = screen.getAllByRole('button', { name: /^Remove /i }).map((button) =>
-      button.getAttribute('aria-label')?.replace('Remove ', ''),
-    );
+    const chipLabels = screen
+      .getAllByRole('button', { name: /^Remove /i })
+      .map((button) => button.getAttribute('aria-label')?.replace('Remove ', ''));
     expect(chipLabels).toEqual(['Status', 'Date', 'ID']);
   });
 
@@ -32,7 +32,15 @@ describe('ColumnPicker', () => {
   it('"Select all" and "Clear" replace the whole selection', () => {
     const onChange = renderPicker(['date']);
     fireEvent.click(screen.getByText('Select all'));
-    expect(onChange).toHaveBeenCalledWith(['id', 'date', 'amount', 'category', 'status', 'userId', 'userName']);
+    expect(onChange).toHaveBeenCalledWith([
+      'id',
+      'date',
+      'amount',
+      'category',
+      'status',
+      'userId',
+      'userName',
+    ]);
 
     fireEvent.click(screen.getByText('Clear'));
     expect(onChange).toHaveBeenCalledWith([]);

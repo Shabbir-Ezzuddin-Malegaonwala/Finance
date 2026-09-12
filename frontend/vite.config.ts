@@ -23,6 +23,7 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    env: { TZ: 'UTC' },
     setupFiles: ['src/test/setup.ts'],
     css: false,
   },

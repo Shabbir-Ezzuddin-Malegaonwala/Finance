@@ -31,9 +31,7 @@ const buildSearchAlternatives = (
     { status: pattern },
     { userId: { $in: matchedUserIds } },
   ];
-  const numericQuery = Number(q);
-  if (Number.isFinite(numericQuery))
-    alternatives.push({ id: numericQuery }, { amount: numericQuery });
+  if (/^\d+(\.\d+)?$/.test(q)) alternatives.push({ id: Number(q) }, { amount: Number(q) });
   return alternatives;
 };
 

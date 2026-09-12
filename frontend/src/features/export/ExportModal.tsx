@@ -33,10 +33,12 @@ export function ExportModal({
   grandTotal: number;
   previewRows: Transaction[];
 }) {
-  const [columns, setColumns] = useState<ExportColumn[]>(() => loadLastColumns() ?? EXPORT_PRESETS.everything.columns);
+  const [columns, setColumns] = useState<ExportColumn[]>(
+    () => loadLastColumns() ?? EXPORT_PRESETS.everything.columns,
+  );
   const [filename, setFilename] = useState(defaultFilename);
   const [columnsError, setColumnsError] = useState<string | null>(null);
-  const { generate, isGenerating, error } = useExport();
+  const { generate, isGenerating } = useExport();
   const { pushChip, pushApiErrorChip } = useAlertChips();
 
   const handleGenerate = async () => {
@@ -90,7 +92,9 @@ export function ExportModal({
             if (next.length > 0) setColumnsError(null);
           }}
         />
-        {columnsError ? <p className="text-xs font-medium text-destructive">{columnsError}</p> : null}
+        {columnsError ? (
+          <p className="text-xs font-medium text-destructive">{columnsError}</p>
+        ) : null}
 
         <div className="space-y-2">
           <Label htmlFor="export-filename">File name</Label>
@@ -110,8 +114,6 @@ export function ExportModal({
         <p className="text-sm text-muted-foreground">
           Exporting {filteredTotal} of {grandTotal} rows · current filters applied
         </p>
-
-        {error ? <p className="text-xs font-medium text-destructive">Export failed, try again.</p> : null}
 
         <div className="flex justify-end">
           <Button type="button" onClick={handleGenerate} disabled={isGenerating} className="gap-2">

@@ -21,6 +21,10 @@ const start = async () => {
     });
     setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
   };
+  process.on('unhandledRejection', (reason) => {
+    logger.error({ err: reason }, 'unhandled rejection');
+    process.exit(1);
+  });
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 };

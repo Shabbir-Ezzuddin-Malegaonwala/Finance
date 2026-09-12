@@ -10,7 +10,14 @@ import {
 describe('export presets', () => {
   it('defines Finance summary, Audit trail and Everything per the contract', () => {
     expect(EXPORT_PRESETS.financeSummary.columns).toEqual(['date', 'amount', 'category', 'status']);
-    expect(EXPORT_PRESETS.auditTrail.columns).toEqual(['id', 'date', 'userId', 'userName', 'amount', 'status']);
+    expect(EXPORT_PRESETS.auditTrail.columns).toEqual([
+      'id',
+      'date',
+      'userId',
+      'userName',
+      'amount',
+      'status',
+    ]);
     expect(EXPORT_PRESETS.everything.columns).toEqual(ALL_EXPORT_COLUMNS);
   });
 });

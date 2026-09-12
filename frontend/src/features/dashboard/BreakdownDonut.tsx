@@ -14,10 +14,7 @@ function BreakdownTooltip({ active, payload }: TooltipProps<number, string>) {
   const slice = payload?.[0];
   if (!active || !slice) return null;
   return (
-    <ChartTooltip
-      label={String(slice.name)}
-      value={formatCurrency(Number(slice.value ?? 0))}
-    />
+    <ChartTooltip label={String(slice.name)} value={formatCurrency(Number(slice.value ?? 0))} />
   );
 }
 
@@ -54,7 +51,9 @@ export function BreakdownDonut({ breakdown }: { breakdown: Breakdown }) {
           <div className="pointer-events-none absolute inset-0 grid place-items-center">
             <div className="text-center">
               <p className="text-xs font-medium text-muted-foreground">Total volume</p>
-              <p className="text-xl font-semibold tabular-nums text-foreground">{formatCurrency(total)}</p>
+              <p className="text-xl font-semibold tabular-nums text-foreground">
+                {formatCurrency(total)}
+              </p>
             </div>
           </div>
         </div>
@@ -69,7 +68,9 @@ export function BreakdownDonut({ breakdown }: { breakdown: Breakdown }) {
                 />
                 {slice.category}
               </span>
-              <span className="font-medium tabular-nums text-foreground">{formatCurrency(slice.total)}</span>
+              <span className="font-medium tabular-nums text-foreground">
+                {formatCurrency(slice.total)}
+              </span>
             </li>
           ))}
         </ul>

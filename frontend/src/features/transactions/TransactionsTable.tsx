@@ -3,16 +3,27 @@ import { Avatar } from '@/components/common/Avatar';
 import { StatusChip } from '@/components/feedback/StatusChip';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { DEFAULT_FILTERS, type Filters } from '@/features/transactions/filters';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { DEFAULT_FILTERS, PAGE_SIZE_OPTIONS, type Filters } from '@/features/transactions/filters';
 import { MobileTransactionCard } from '@/features/transactions/MobileTransactionCard';
 import { formatDate, formatSignedAmount } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { Transaction, TransactionSortField, TransactionsResponse } from '@/types/api';
-
-const PAGE_SIZE_OPTIONS = [10, 25, 50];
 
 const COLUMNS: { field: TransactionSortField; label: string }[] = [
   { field: 'userId', label: 'Name' },
@@ -55,7 +66,12 @@ export function TransactionsTable({
   };
 
   if (isError) {
-    return <ErrorState title="Couldn't load transactions" action={{ label: 'Retry', onClick: onRetry }} />;
+    return (
+      <ErrorState
+        title="Couldn't load transactions"
+        action={{ label: 'Retry', onClick: onRetry }}
+      />
+    );
   }
 
   const transactions = response?.data ?? [];
@@ -96,14 +112,18 @@ export function TransactionsTable({
                     ))}
                   </TableRow>
                 ))
-              : transactions.map((transaction) => <DesktopRow key={transaction.id} transaction={transaction} />)}
+              : transactions.map((transaction) => (
+                  <DesktopRow key={transaction.id} transaction={transaction} />
+                ))}
           </TableBody>
         </Table>
       </div>
 
       <div className="space-y-3 md:hidden">
         {isLoading
-          ? Array.from({ length: 3 }).map((_, index) => <Skeleton key={index} className="h-24 rounded-2xl" />)
+          ? Array.from({ length: 3 }).map((_, index) => (
+              <Skeleton key={index} className="h-24 rounded-2xl" />
+            ))
           : transactions.map((transaction) => (
               <MobileTransactionCard key={transaction.id} transaction={transaction} />
             ))}
@@ -117,7 +137,9 @@ export function TransactionsTable({
         />
       ) : null}
 
-      {meta && !isEmpty ? <PaginationBar meta={meta} filters={filters} onFiltersChange={onFiltersChange} /> : null}
+      {meta && !isEmpty ? (
+        <PaginationBar meta={meta} filters={filters} onFiltersChange={onFiltersChange} />
+      ) : null}
     </div>
   );
 }

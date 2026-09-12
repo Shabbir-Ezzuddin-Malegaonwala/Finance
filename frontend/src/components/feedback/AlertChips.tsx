@@ -41,7 +41,7 @@ function AlertChip({ chip, onDismiss }: { chip: Chip; onDismiss: (id: number) =>
   const Icon = CHIP_ICONS[chip.variant];
   return (
     <div
-      role="status"
+      role={chip.variant === 'error' ? 'alert' : 'status'}
       className={cn(
         'pointer-events-auto flex items-center gap-2 rounded-full py-2 pl-3 pr-2 text-sm font-medium shadow-lg animate-in fade-in-0 slide-in-from-top-2',
         CHIP_STYLES[chip.variant],

@@ -28,12 +28,17 @@ const commaList = <Item extends z.ZodTypeAny>(itemSchema: Item) =>
     )
     .pipe(z.array(itemSchema).min(1));
 
+const optionalNumber = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.coerce.number().finite().min(0).optional(),
+);
+
 export const transactionFilterShape = {
   q: z.string().trim().max(100).optional(),
   dateFrom: isoDate.optional(),
   dateTo: isoDate.optional(),
-  amountMin: z.coerce.number().finite().min(0).optional(),
-  amountMax: z.coerce.number().finite().min(0).optional(),
+  amountMin: optionalNumber,
+  amountMax: optionalNumber,
   category: commaList(z.enum(TRANSACTION_CATEGORIES)).optional(),
   status: commaList(z.enum(TRANSACTION_STATUSES)).optional(),
   userId: commaList(z.string().max(50)).optional(),

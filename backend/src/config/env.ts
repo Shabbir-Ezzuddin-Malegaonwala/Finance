@@ -37,7 +37,7 @@ const envSchema = z.object({
     ),
   LOGIN_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(10),
   REFRESH_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(60),
-  LOG_LEVEL: z.string().default('info'),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   TRUST_PROXY: z
     .enum(['true', 'false'])
     .default('false')
@@ -49,4 +49,9 @@ const envSchema = z.object({
     .transform((flag) => flag === 'true'),
 });
 
-export const env = envSchema.parse(process.env);
+export const env = envSchema
+  .refine((values) => values.JWT_ACCESS_SECRET !== values.JWT_REFRESH_SECRET, {
+    message: 'JWT_ACCESS_SECRET and JWT_REFRESH_SECRET must differ',
+    path: ['JWT_REFRESH_SECRET'],
+  })
+  .parse(process.env);

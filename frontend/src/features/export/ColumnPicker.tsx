@@ -24,7 +24,9 @@ import { cn } from '@/lib/utils';
 import { EXPORT_COLUMN_LABELS, type ExportColumn } from '@/types/api';
 
 function SortableChip({ column, onRemove }: { column: ExportColumn; onRemove: () => void }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: column });
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: column,
+  });
 
   return (
     <li
@@ -104,10 +106,18 @@ export function ColumnPicker({
         <div className="flex items-center justify-between pb-2 text-xs text-muted-foreground">
           <span>Available columns</span>
           <div className="flex gap-2">
-            <button type="button" className="font-medium text-primary" onClick={() => onChange([...ALL_EXPORT_COLUMNS])}>
+            <button
+              type="button"
+              className="font-medium text-primary"
+              onClick={() => onChange([...ALL_EXPORT_COLUMNS])}
+            >
               Select all
             </button>
-            <button type="button" className="font-medium text-muted-foreground" onClick={() => onChange([])}>
+            <button
+              type="button"
+              className="font-medium text-muted-foreground"
+              onClick={() => onChange([])}
+            >
               Clear
             </button>
           </div>
@@ -116,13 +126,19 @@ export function ColumnPicker({
           {availableColumns.map((column) => {
             const isSelected = selected.includes(column);
             return (
-              <li key={column} className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-surface">
+              <li
+                key={column}
+                className="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-surface"
+              >
                 <Checkbox
                   id={`export-column-${column}`}
                   checked={isSelected}
                   onCheckedChange={(checked) => toggleColumn(column, checked === true)}
                 />
-                <Label htmlFor={`export-column-${column}`} className="cursor-pointer text-sm font-normal">
+                <Label
+                  htmlFor={`export-column-${column}`}
+                  className="cursor-pointer text-sm font-normal"
+                >
                   {EXPORT_COLUMN_LABELS[column]}
                 </Label>
               </li>
@@ -140,7 +156,11 @@ export function ColumnPicker({
             Pick at least one column
           </p>
         ) : (
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
             <SortableContext items={selected} strategy={verticalListSortingStrategy}>
               <ul className="space-y-1.5">
                 {selected.map((column) => (

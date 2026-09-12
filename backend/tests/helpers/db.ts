@@ -9,7 +9,10 @@ export const useTestDb = () => {
   let memoryServer: MongoMemoryServer | undefined;
 
   beforeAll(async () => {
-    memoryServer = await MongoMemoryServer.create().catch(() => undefined);
+    memoryServer = await MongoMemoryServer.create().catch((error: Error) => {
+      console.warn(`mongodb-memory-server unavailable (${error.message}); using ${FALLBACK_URI}`);
+      return undefined;
+    });
     const fallbackUri = `${process.env.MONGODB_URI_TEST ?? FALLBACK_URI}_${randomUUID().slice(0, 8)}`;
     await mongoose.connect(memoryServer?.getUri() ?? fallbackUri);
   });

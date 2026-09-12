@@ -16,7 +16,7 @@ declare global {
 
 export const authenticate: RequestHandler = (req, _res, next) => {
   const [scheme, token] = req.header('authorization')?.split(' ') ?? [];
-  if (scheme !== 'Bearer' || !token) return next(tokenMissing());
+  if (scheme?.toLowerCase() !== 'bearer' || !token) return next(tokenMissing());
   const payload = verifyAccessToken(token);
   req.user = { id: payload.sub, role: payload.role };
   next();

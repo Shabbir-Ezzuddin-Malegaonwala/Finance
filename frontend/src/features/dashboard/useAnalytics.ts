@@ -1,7 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { get } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
-import type { ApiEnvelope, Breakdown, Summary, TransactionFilters, TransactionsResponse, TrendGranularity, TrendPoint } from '@/types/api';
+import type {
+  ApiEnvelope,
+  Breakdown,
+  Summary,
+  TransactionFilters,
+  TransactionsResponse,
+  TrendGranularity,
+  TrendPoint,
+} from '@/types/api';
 
 const EMPTY_FILTERS: TransactionFilters = {};
 
@@ -15,7 +23,10 @@ export function useSummary(filters: TransactionFilters = EMPTY_FILTERS) {
   });
 }
 
-export function useTrends(granularity: TrendGranularity, filters: TransactionFilters = EMPTY_FILTERS) {
+export function useTrends(
+  granularity: TrendGranularity,
+  filters: TransactionFilters = EMPTY_FILTERS,
+) {
   return useQuery({
     queryKey: queryKeys.analytics.trends(filters, granularity),
     queryFn: ({ signal }) =>

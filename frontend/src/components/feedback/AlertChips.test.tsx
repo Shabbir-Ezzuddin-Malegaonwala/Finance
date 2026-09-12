@@ -61,6 +61,6 @@ describe('AlertChips', () => {
     );
 
     fireEvent.click(screen.getByText('push-error'));
-    expect(screen.getByRole('status')).toHaveTextContent('Too many attempts, wait a minute');
+    expect(screen.getByRole('alert')).toHaveTextContent('Too many attempts, wait a minute');
   });
 });

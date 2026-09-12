@@ -11,7 +11,7 @@ test('wrong password shows an alert chip and stays on login', async ({ page }) =
   await page.getByLabel(/email/i).fill(analyst.email);
   await page.getByLabel(/password/i).fill('wrong-password');
   await page.getByRole('button', { name: /sign in/i }).click();
-  await expect(page.getByRole('status')).toContainText(/incorrect/i);
+  await expect(page.getByRole('alert')).toContainText(/incorrect/i);
   await expect(page).toHaveURL(/\/login/);
 });
 

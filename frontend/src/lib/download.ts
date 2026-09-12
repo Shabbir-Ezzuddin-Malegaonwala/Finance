@@ -14,7 +14,7 @@ export async function downloadBlob(response: Response, fallbackFilename: string)
     document.body.appendChild(anchor);
     anchor.click();
     anchor.remove();
-    URL.revokeObjectURL(objectUrl);
+    setTimeout(() => URL.revokeObjectURL(objectUrl), 0);
     return filename;
   } catch {
     throw new ApiError({ code: 'DOWNLOAD_FAILED', message: 'Download failed' });

@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { animate } from 'framer-motion';
-import { ArrowDownRight, ArrowUpRight, PiggyBank, TrendingDown, TrendingUp, Wallet } from 'lucide-react';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  PiggyBank,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+} from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency } from '@/lib/format';
 import { cn } from '@/lib/utils';

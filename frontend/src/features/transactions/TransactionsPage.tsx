@@ -15,7 +15,8 @@ import type { TransactionsResponse } from '@/types/api';
 function useGrandTotal() {
   return useQuery({
     queryKey: queryKeys.transactions.list({ page: 1, limit: 1 }),
-    queryFn: () => get<TransactionsResponse>('/transactions', { page: 1, limit: 1 }),
+    queryFn: ({ signal }) =>
+      get<TransactionsResponse>('/transactions', { page: 1, limit: 1 }, { signal }),
     staleTime: 5 * 60 * 1000,
     select: (response) => response.meta.total,
   });

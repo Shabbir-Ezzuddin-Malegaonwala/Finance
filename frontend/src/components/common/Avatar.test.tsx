@@ -24,7 +24,9 @@ describe('Avatar', () => {
   });
 
   it('falls back to initials when the image fails to load', () => {
-    const { container } = render(<Avatar src="https://example.com/broken.png" name="Aarav Mehta" />);
+    const { container } = render(
+      <Avatar src="https://example.com/broken.png" name="Aarav Mehta" />,
+    );
     const image = container.querySelector('img');
     expect(image).not.toBeNull();
 

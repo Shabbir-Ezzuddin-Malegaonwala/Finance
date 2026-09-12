@@ -8,7 +8,13 @@ import {
   YAxis,
 } from 'recharts';
 import type { TooltipProps } from 'recharts';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartTooltip } from '@/components/charts/ChartTooltip';
 import { formatCurrency, formatTrendPeriod, formatTrendPeriodFull } from '@/lib/format';
@@ -49,7 +55,10 @@ export function OverviewChart({
   onGranularityChange: (granularity: TrendGranularity) => void;
 }) {
   return (
-    <div data-testid="overview-chart" className="flex h-full animate-fade-up flex-col rounded-2xl bg-card p-6">
+    <div
+      data-testid="overview-chart"
+      className="flex h-full animate-fade-up flex-col rounded-2xl bg-card p-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h2 className="text-lg font-semibold text-foreground">Overview</h2>
         <div className="flex items-center gap-4">
@@ -63,7 +72,10 @@ export function OverviewChart({
               Expenses
             </span>
           </div>
-          <Select value={granularity} onValueChange={(value) => onGranularityChange(value as TrendGranularity)}>
+          <Select
+            value={granularity}
+            onValueChange={(value) => onGranularityChange(value as TrendGranularity)}
+          >
             <SelectTrigger className="w-32 rounded-full border-transparent bg-surface">
               <SelectValue />
             </SelectTrigger>
@@ -85,7 +97,8 @@ export function OverviewChart({
             <XAxis
               dataKey="period"
               tickFormatter={formatTrendPeriod}
-              interval={0}
+              interval={data.length > 31 ? 'preserveStartEnd' : 0}
+              minTickGap={16}
               axisLine={false}
               tickLine={false}
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}

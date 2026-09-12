@@ -1,7 +1,7 @@
 # Loopr Finance API — Contract v1
 
 Base URL: `http://localhost:4000/api` (dev) · all responses `application/json` unless stated · all timestamps ISO-8601 UTC.
-Auth: `Authorization: Bearer <accessToken>` on every route except `POST /auth/login`, `POST /auth/refresh`, `GET /health`.
+Auth: `Authorization: Bearer <accessToken>` on every route except `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` (cookie only), `GET /health`.
 
 ## Conventions
 

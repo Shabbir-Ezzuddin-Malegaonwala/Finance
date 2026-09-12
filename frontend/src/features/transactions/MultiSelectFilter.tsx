@@ -23,7 +23,9 @@ export function MultiSelectFilter({
   renderOption,
 }: MultiSelectFilterProps) {
   const toggle = (value: string) => {
-    onChange(selected.includes(value) ? selected.filter((entry) => entry !== value) : [...selected, value]);
+    onChange(
+      selected.includes(value) ? selected.filter((entry) => entry !== value) : [...selected, value],
+    );
   };
 
   return (

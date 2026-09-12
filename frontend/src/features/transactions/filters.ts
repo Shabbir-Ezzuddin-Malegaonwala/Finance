@@ -66,6 +66,8 @@ function parseNumber(value: string | null): number | null {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
+export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
+
 export function parseFilters(searchParams: URLSearchParams): Filters {
   const sort = searchParams.get('sort');
   const order = searchParams.get('order');
@@ -86,8 +88,8 @@ export function parseFilters(searchParams: URLSearchParams): Filters {
         ? (sort as TransactionSortField)
         : DEFAULT_FILTERS.sort,
     order: order === 'asc' || order === 'desc' ? order : DEFAULT_FILTERS.order,
-    page: page && page >= 1 ? page : DEFAULT_FILTERS.page,
-    limit: limit && limit >= 1 ? limit : DEFAULT_FILTERS.limit,
+    page: page && Number.isInteger(page) && page >= 1 ? page : DEFAULT_FILTERS.page,
+    limit: limit && PAGE_SIZE_OPTIONS.includes(limit) ? limit : DEFAULT_FILTERS.limit,
   };
 }
 
