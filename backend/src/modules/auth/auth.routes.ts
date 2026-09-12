@@ -30,7 +30,7 @@ const loginByEmailRateLimiter = perMinute(
   authRateLimitStores.loginByEmail,
   (req) => {
     const email = (req.body as { email?: unknown } | undefined)?.email;
-    return `email:${typeof email === 'string' ? email.toLowerCase() : ''}`;
+    return `email:${typeof email === 'string' ? email.trim().toLowerCase() : ''}`;
   },
 );
 const refreshRateLimiter = perMinute(

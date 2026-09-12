@@ -128,3 +128,87 @@ Versions in play: express 4.22.2, mongoose 8.24.4, express-rate-limit 7.5.1, zod
 ## Verdict
 
 **REQUEST CHANGES** — 1 Critical, 4 High, 6 Medium, 19 Low, 12 Nit. Analyzers and both unit suites are green, but #1 and #5 blank the app from a standard control / URL, and #2–#4 mean the shipped `docker compose` stack does not behave as the contract and README describe.
+
+## Verification (HEAD 63016e5)
+
+Re-checked every finding against the tree at `63016e5` (working tree clean). Fixes were also exercised where a reading alone would not prove them: live Mongo-outage probe, `docker build` + smoke run of the API image, TZ pin probe, `npm run build` of the frontend.
+
+### Per-finding status
+
+| # | Status | Evidence at HEAD |
+|---|---|---|
+| 1 | FIXED | `frontend/src/lib/format.ts:20-33` parses `YYYY-Www` via ISO-week arithmetic (Jan 4 anchor), `YYYY-MM`, `YYYY-MM-DD`; unknown shapes echo the label instead of throwing. Tests `format.test.ts` W01/W05/W52 + garbage. `RouteErrorBoundary` wraps both pages (`router.tsx:34-45`). |
+| 2 | FIXED | `backend/src/app.ts:16` `app.set('trust proxy', 1)` behind `TRUST_PROXY` (`env.ts:41-44`); compose sets `TRUST_PROXY: "true"`. Smoke run with `X-Forwarded-For` accepted without the ERL validation error. Gap: no test with two forwarded IPs proving separate buckets. |
+| 3 | FIXED | `auth.controller.ts:19` `secure: NODE_ENV==='production' && req.secure`. Verified in the built image: plain HTTP login → `HttpOnly; SameSite=Strict` (no `Secure`); `X-Forwarded-Proto: https` → `Secure` added. Docs not updated (see N4). |
+| 4 | FIXED | `errorHandler.ts:19-24` `isDbOutage` (+`MongoNetworkError`, `MongoTopologyClosedError`, buffering/not-connected messages); `db.ts:5` `bufferCommands:false`, `serverSelectionTimeoutMS:3000`. Live probe (memory server stopped after login): 4/4 requests → `503 DB_UNAVAILABLE` in ~3.0 s, `/health` → 503 `degraded`. |
+| 5 | FIXED | `filters.ts:59-61,79-80` `parseIsoDayParam` drops anything that is not a valid `yyyy-MM-dd`; `FiltersBar.tsx:35-38` formats only parsed dates. Test `filters.test.ts:16-21` (`dateFrom=foo&dateTo=2024-13-45`). |
+| 6 | FIXED | `auth.service.ts:141-152` issues the successor row first, then atomically retires the predecessor; on a lost race the orphan successor is deleted and the grace path resolves to the winner's token, which now always exists. |
+| 7 | FIXED | `api.ts:72-74` maps `AbortError` → `REQUEST_ABORTED`; `AlertChips.tsx:77` drops it; test `api.test.ts` "deliberate abort". |
+| 8 | FIXED | `api.ts:92-99` only a 401 clears the token; other failures propagate as their own code. Test "keeps the session when the refresh call fails on the network". |
+| 9 | FIXED | `FiltersBar.tsx:35-36` uses `parseIsoDay` (date-fns `parse`, local) for label and `DateRange`. |
+| 10 | FIXED (blocked) | `frontend/Dockerfile:1-12` / `backend/Dockerfile` build from the repo root with the root `package-lock.json` and `npm ci --workspace …`; compose contexts updated. API image: `docker build` OK, container seeded 300 rows, `/api/health` 200, login OK. **Web image cannot build until N1 is fixed** (`tsc -b` fails). |
+| 11 | FIXED | `docker-compose.yml:24-25` `${JWT_*:?…}`; `env.ts:6-12` rejects `change-me`/`placeholder`/`secret-value`; root `.env.example` added. |
+| 12 | FIXED | `errorHandler.ts:36-38` `CastError` → `VALIDATION_FAILED` with the offending path. |
+| 13 | FIXED | `env.ts:52-56` refine `JWT_ACCESS_SECRET !== JWT_REFRESH_SECRET`; `auth.service.ts:110,123` `algorithms: ['HS256']`. |
+| 14 | FIXED | `transactions.schemas.ts:31-34` empty string → `undefined`; test "treats empty amount params as absent". Nit: a whitespace-only value still coerces to `0` (trim before the check). |
+| 15 | FIXED | `transactions.query.ts:34` plain-decimal regex; test `q=1e2` → 0 rows. |
+| 16 | FIXED | `auth.service.ts:37,132` compares against a dummy hash when the user is missing. |
+| 17 | FIXED | `seed.ts:65` reads `env.SEED_ANALYST_PASSWORD`; `seed.ts:73` `$setOnInsert` keeps a changed hash (test at `auth.test.ts:162`). |
+| 18 | FIXED (see N1) | `filters.ts:91-92` integer page, limit restricted to the option set — but line 92 does not type-check. |
+| 19 | FIXED | `filters.ts:69` `PAGE_SIZE_OPTIONS = [10, 25, 50, 100]`, shared with `TransactionsTable`. |
+| 20 | ACCEPTED | Rationale holds: sorting by `userName` needs the name denormalised onto transactions (schema + seed change) and for this dataset id order equals name order. Zero-risk alternative if wanted later: relabel the header "User". |
+| 21 | FIXED | `download.ts:17` revoke deferred with `setTimeout(…, 0)`; test updated. |
+| 22 | FIXED | `AuthProvider.tsx:80-84` clears the session flag and the query cache on `sessionLost`. |
+| 23 | FIXED | `errorMessages.ts:30` falls back to `error.message`. |
+| 24 | FIXED | `OverviewChart.tsx:100-101` `preserveStartEnd` above 31 points + `minTickGap`. |
+| 25 | FIXED | `vite.config.ts:26` `test.env.TZ='UTC'`; probe inside vitest: `TZ=UTC offset=0`. |
+| 26 | FIXED | compose binds mongo/api to `127.0.0.1`; `nginx.conf:6-12` `server_tokens off`, nosniff, DENY, Referrer-Policy, Permissions-Policy, CSP. |
+| 27 | FIXED | `exports.controller.ts:12-17` swallows only `ERR_STREAM_PREMATURE_CLOSE` and logs at info. |
+| 28 | FIXED | `authenticate.ts:19` case-insensitive scheme; test "accepts a lowercase bearer scheme". |
+| 29 | STILL OPEN | `frontend/src/types/api.ts:41` `ListMeta.filters: TransactionFilters` still types the echoed `category/status/userId` as scalars while the server returns arrays. Type-only, nothing reads `meta.filters` today — Low; fix or accept explicitly. |
+| 30 | FIXED | `env.ts:40` `LOG_LEVEL` enum; `server.ts:24-27` `unhandledRejection` handler. |
+| 31 | ACCEPTED | Agreed: the disabled dep is intentional (apply the debounced value against the latest filters); a ref-based rewrite adds code for identical behaviour. |
+| 32 | FIXED | `AlertChips.tsx:44` error chips `role="alert"`; `LoginPage.tsx:91` `role="alert"`; e2e/unit tests updated. |
+| 33 | ACCEPTED (partial push-back) | Arrow-key navigation can stay deferred. The structural half is a one-attribute change that axe flags as `aria-required-children`: add `role="presentation"` to the `li` in `MultiSelectFilter.tsx`. Not blocking. |
+| 34 | FIXED | `storage.ts:13,21` comments replaced by `return;`. |
+| 35 | FIXED | `tests/helpers/db.ts:12-15` warns on fallback. |
+| 36 | FIXED | `playwright.config.ts:18-35` `webServer` for API + web (skipped when `E2E_BASE_URL` is set); `transactions.spec.ts:44` dead fallback removed. |
+| 37 | ACCEPTED | Agreed: `X-Row-Count` is advisory and the dataset is static; a mismatch needs a concurrent write during a stream. |
+| 38 | FIXED | `ExportModal.tsx` inline "Export failed" removed; chip is the single channel. |
+| 39 | FIXED | `TransactionsPage.tsx:18-19` passes `signal`. |
+| 40 | FIXED | `Topbar.tsx:76-77` bell disabled and labelled "coming soon". |
+| 41 | FIXED | `docs/API.md:4` lists `/auth/logout` (cookie only). |
+| 42 | FIXED | `git diff --check` clean for the working tree and for `e7164fc..HEAD`. |
+
+Totals: 36 FIXED (one blocked by N1), 4 ACCEPTED, 1 STILL OPEN (#29, Low).
+
+### New findings from the hunk review of `e7164fc..HEAD`
+
+| # | Severity | File:line | Category | Finding | Suggested fix |
+|---|---|---|---|---|---|
+| N1 | **Critical** | `frontend/src/features/transactions/filters.ts:92` | Build regression (introduced in 63016e5) | `PAGE_SIZE_OPTIONS.includes(limit)` on an `as const` tuple: `TS2345: Argument of type 'number' is not assignable to parameter of type '100 \| 10 \| 25 \| 50'`. `npx tsc --noEmit`, `tsc -b` and therefore `npm run build` (`tsc -b && vite build`) fail, so the `web` image and `docker compose up --build` fail. ESLint and vitest are green because esbuild does not type-check, which is how it slipped through. | `(PAGE_SIZE_OPTIONS as readonly number[]).includes(limit)` or declare `export const PAGE_SIZE_OPTIONS: readonly number[] = [10, 25, 50, 100]`. Add `npm run typecheck` (both workspaces) to the pre-push gate. |
+| N2 | Medium | `backend/src/modules/auth/auth.routes.ts:28-36,47-53` | Security / availability | The new per-email limiter counts every attempt, successful or not, keyed only on the (unvalidated) email. Any anonymous client can send 10 bad passwords a minute for `analyst@loopr.finance` and keep the only account locked out indefinitely, from any IP — a cheaper lockout than the proxy bug this replaced. | `skipSuccessfulRequests: true` and a failure-only budget (e.g. 20 per 15 min) with `Retry-After`; or drop the email limiter and rely on the now-correct per-IP limit + timing-padded bcrypt. Document the chosen trade-off in `SECURITY-REVIEW.md`. |
+| N3 | Low | `backend/tests/auth.test.ts:170-180` | Test proves the wrong thing | The 10 warm-up logins also fill the per-IP bucket (same `req.ip`), so the asserted 429 comes from `loginRateLimiter`, which runs first. The email limiter is never shown to fire. | Reset `authRateLimitStores.login` before the 11th call, or send the 10 attempts with distinct `X-Forwarded-For` values under `TRUST_PROXY=true`. |
+| N4 | Low | `README.md:79`, `backend/README.md:21`, `README.md:82` | Docs drift | "`Secure` in production" is no longer the rule — it is production **and** an HTTPS request as seen by Express (`TRUST_PROXY=true` + `X-Forwarded-Proto: https`); a TLS-terminating proxy without `TRUST_PROXY` silently drops `Secure`. Test count says 51; the suite has 54. | Reword both README lines; update the count. |
+| N5 | Nit | `e2e/playwright.config.ts`, `e2e/tests/transactions.spec.ts` | Style consistency (F5) | Both files were reformatted to double quotes; `auth.spec.ts`, `dashboard.spec.ts`, `helpers.ts` and both apps use single quotes. `e2e/` has no prettier config, so nothing enforces either. | Add `e2e/.prettierrc` (copy the backend one) and re-run `prettier --write e2e`. |
+| N6 | Nit | `backend/src/modules/auth/auth.service.ts:37` | Startup cost | `bcrypt.hashSync(..., 12)` runs ~250 ms synchronously at module import (every boot and every vitest worker that imports the service). | Ship the precomputed hash as a string constant, or compute it lazily once. |
+| N7 | Nit | `frontend/src/components/feedback/RouteErrorBoundary.tsx:10-12` | Observability | The boundary renders a fallback but never logs the error (`componentDidCatch` absent), so the crash cause is invisible in the console. | Add `componentDidCatch(error) { console.error(error); }`. |
+| N8 | Nit | `frontend/src/lib/errorMessages.ts:30` | Dead code | Second fallback `?? 'Something went wrong'` is unreachable (`Error.message` is always a string). | Drop it. |
+
+### Analyzer results (HEAD 63016e5)
+
+| Command | Result |
+|---|---|
+| `backend: npx tsc --noEmit` | exit 0 |
+| `backend: npx eslint .` | exit 0 |
+| `backend: npx vitest run` | 6 files, **54/54 passed** (36.2 s) |
+| `frontend: npx tsc --noEmit -p tsconfig.json` / `npx tsc -b --noEmit` / `npm run build` | **FAIL** — `src/features/transactions/filters.ts(92,48): error TS2345` (N1) |
+| `frontend: npx eslint .` | exit 0 |
+| `frontend: npx vitest run` | 13 files, **71/71 passed** (17.2 s) |
+| `git diff --check` (working tree) and `git diff e7164fc..HEAD --check` | clean |
+| `docker build -f backend/Dockerfile .` + run against local Mongo | image builds; `seed complete`, `/api/health` → `{"status":"ok","db":"up"}`, login 200, cookie `Secure` only with `X-Forwarded-Proto: https` |
+| `docker build -f frontend/Dockerfile .` | not attempted — would fail at `tsc -b` (N1) |
+
+### Verdict
+
+**REQUEST CHANGES** — blocking on N1 only: the frontend does not type-check or build at HEAD, so the compose deliverable cannot be brought up. It is a one-line fix. Everything else from the original 42 is closed (36 fixed, 4 accepted with sound rationale, #29 open as a Low type-only item). Once N1 lands and `npm run typecheck && npm run build` are green in both workspaces, this becomes APPROVE WITH FIXES for N2–N4 (non-blocking).
