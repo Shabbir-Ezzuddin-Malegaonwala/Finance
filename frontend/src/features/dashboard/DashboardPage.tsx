@@ -1,28 +1,46 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import {
+  CategoryBreakdown,
+  CategoryBreakdownSkeleton,
+} from '@/features/dashboard/CategoryBreakdown';
 import { OverviewChart, OverviewChartSkeleton } from '@/features/dashboard/OverviewChart';
 import {
   RecentTransactions,
   RecentTransactionsSkeleton,
 } from '@/features/dashboard/RecentTransactions';
 import { StatCards, StatCardsSkeleton } from '@/features/dashboard/StatCards';
-import { useRecentTransactions, useSummary, useTrends } from '@/features/dashboard/useAnalytics';
+import {
+  useBreakdown,
+  useRecentTransactions,
+  useSummary,
+  useTrends,
+} from '@/features/dashboard/useAnalytics';
+import { usePreferences } from '@/features/preferences/usePreferences';
 import { FiltersBar } from '@/features/transactions/FiltersBar';
-import { filtersToSearchParams, parseFilters, type Filters } from '@/features/transactions/filters';
+import {
+  DEFAULT_FILTERS,
+  filtersToSearchParams,
+  parseFilters,
+  type Filters,
+} from '@/features/transactions/filters';
 import { TransactionsTable } from '@/features/transactions/TransactionsTable';
 import { useTransactions } from '@/features/transactions/useTransactions';
 import type { TrendGranularity } from '@/types/api';
 
 export function DashboardPage() {
-  const [granularity, setGranularity] = useState<TrendGranularity>('month');
+  const { defaultGranularity, pageSize } = usePreferences();
+  const [granularity, setGranularity] = useState<TrendGranularity>(defaultGranularity);
   const [searchParams, setSearchParams] = useSearchParams();
-  const filters = parseFilters(searchParams);
-  const setFilters = (next: Filters) => setSearchParams(filtersToSearchParams(next));
+  const defaults: Filters = { ...DEFAULT_FILTERS, limit: pageSize };
+  const filters = parseFilters(searchParams, defaults);
+  const setFilters = (next: Filters) => setSearchParams(filtersToSearchParams(next, defaults));
 
   const summaryQuery = useSummary();
   const trendsQuery = useTrends(granularity);
   const recentQuery = useRecentTransactions(3);
+  const breakdownQuery = useBreakdown();
   const transactionsQuery = useTransactions(filters);
 
   return (
@@ -56,7 +74,7 @@ export function DashboardPage() {
             <OverviewChartSkeleton />
           )}
         </div>
-        <div>
+        <div className="space-y-6">
           {recentQuery.isError ? (
             <ErrorState
               title="Couldn't load recent transactions"
@@ -66,6 +84,16 @@ export function DashboardPage() {
             <RecentTransactions transactions={recentQuery.data.data} />
           ) : (
             <RecentTransactionsSkeleton />
+          )}
+          {breakdownQuery.isError ? (
+            <ErrorState
+              title="Couldn't load the breakdown"
+              action={{ label: 'Retry', onClick: () => breakdownQuery.refetch() }}
+            />
+          ) : breakdownQuery.data ? (
+            <CategoryBreakdown breakdown={breakdownQuery.data} />
+          ) : (
+            <CategoryBreakdownSkeleton />
           )}
         </div>
       </div>

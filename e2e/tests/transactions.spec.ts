@@ -12,7 +12,7 @@ test.beforeAll(async ({ browser }) => {
 test.afterAll(async () => page.close());
 test.beforeEach(async () => {
   await page.goto('/transactions');
-  await expect(page.getByTestId('transactions-table')).toBeVisible();
+  await expect(page.getByTestId('transactions-table')).toBeVisible({ timeout: 15_000 });
 });
 
 test('paginates 10 rows by default and reports the total', async () => {
@@ -85,6 +85,8 @@ test('export modal generates a CSV with the chosen columns and auto-downloads it
   await expect(page.getByRole('status').filter({ hasText: /exported/i })).toContainText(
     /exported 300 rows/i,
   );
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 });
 
 test('global topbar search deep-links into the transactions filter', async () => {

@@ -5,16 +5,20 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ColumnPicker } from '@/features/export/ColumnPicker';
 import { ExportPreview } from '@/features/export/ExportPreview';
 import {
   EXPORT_PRESETS,
   defaultFilename,
   loadLastColumns,
-  saveLastColumns,
+  presetColumns,
   sanitizeFilename,
+  saveLastColumns,
 } from '@/features/export/exportConfig';
-import { useExport } from '@/features/export/useExport';
+import { usePreferences } from '@/features/preferences/usePreferences';
+import { ReportHistory } from '@/features/reports/ReportHistory';
+import { useCreateReport, useDownloadReport } from '@/features/reports/useReports';
 import { toExportFilters, type Filters } from '@/features/transactions/filters';
 import type { ExportColumn, Transaction } from '@/types/api';
 
@@ -33,29 +37,48 @@ export function ExportModal({
   grandTotal: number;
   previewRows: Transaction[];
 }) {
+  const { defaultExportPreset } = usePreferences();
   const [columns, setColumns] = useState<ExportColumn[]>(
-    () => loadLastColumns() ?? EXPORT_PRESETS.everything.columns,
+    () => loadLastColumns() ?? presetColumns(defaultExportPreset),
   );
-  const [filename, setFilename] = useState(defaultFilename);
+  const [filename, setFilename] = useState(() => defaultFilename(defaultExportPreset));
   const [columnsError, setColumnsError] = useState<string | null>(null);
-  const { generate, isGenerating } = useExport();
+  const createReport = useCreateReport();
+  const downloadReport = useDownloadReport();
   const { pushChip, pushApiErrorChip } = useAlertChips();
+  const isGeneratingReport = createReport.isPending || downloadReport.isPending;
+  const isBusy = isGeneratingReport;
 
-  const handleGenerate = async () => {
+  const buildRequest = () => ({
+    columns,
+    filters: toExportFilters(filters),
+    filename: sanitizeFilename(filename) || defaultFilename(),
+  });
+
+  const requireColumns = () => {
     if (columns.length === 0) {
       setColumnsError('Pick at least one column to export');
-      return;
+      return false;
     }
     setColumnsError(null);
+    return true;
+  };
+
+  const handleGenerate = async () => {
+    if (!requireColumns()) return;
     try {
-      const result = await generate({
-        columns,
-        filters: toExportFilters(filters),
-        filename: sanitizeFilename(filename) || defaultFilename(),
-      });
+      const report = await createReport.mutateAsync(buildRequest());
       saveLastColumns(columns);
+      if (report.status === 'failed') {
+        pushChip(report.error ?? `Report ${report.filename} failed`, 'error');
+        return;
+      }
+      if (report.status === 'generating') {
+        pushChip(`Report ${report.filename} is generating — check History`, 'info');
+        return;
+      }
+      const result = await downloadReport.mutateAsync(report);
       pushChip(`Exported ${result.rowCount} rows to ${result.filename}`, 'success');
-      onOpenChange(false);
     } catch (caughtError) {
       pushApiErrorChip(caughtError);
     }
@@ -63,64 +86,82 @@ export function ExportModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Export CSV</DialogTitle>
         </DialogHeader>
 
-        <div className="flex flex-wrap gap-2">
-          {Object.values(EXPORT_PRESETS).map((preset) => (
-            <Button
-              key={preset.label}
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                setColumns(preset.columns);
-                setColumnsError(null);
+        <Tabs defaultValue="configure">
+          <TabsList>
+            <TabsTrigger value="configure">Configure</TabsTrigger>
+            <TabsTrigger value="history">History</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="configure" className="mt-4 grid gap-4">
+            <div className="flex flex-wrap gap-2">
+              {Object.values(EXPORT_PRESETS).map((preset) => (
+                <Button
+                  key={preset.label}
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setColumns(preset.columns);
+                    setColumnsError(null);
+                  }}
+                >
+                  {preset.label}
+                </Button>
+              ))}
+            </div>
+
+            <ColumnPicker
+              selected={columns}
+              onChange={(next) => {
+                setColumns(next);
+                if (next.length > 0) setColumnsError(null);
               }}
-            >
-              {preset.label}
-            </Button>
-          ))}
-        </div>
+            />
+            {columnsError ? (
+              <p className="text-xs font-medium text-destructive">{columnsError}</p>
+            ) : null}
 
-        <ColumnPicker
-          selected={columns}
-          onChange={(next) => {
-            setColumns(next);
-            if (next.length > 0) setColumnsError(null);
-          }}
-        />
-        {columnsError ? (
-          <p className="text-xs font-medium text-destructive">{columnsError}</p>
-        ) : null}
+            <div className="space-y-2">
+              <Label htmlFor="export-filename">File name</Label>
+              <Input
+                id="export-filename"
+                value={filename}
+                onChange={(event) => setFilename(event.target.value)}
+                className="max-w-xs"
+              />
+            </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="export-filename">File name</Label>
-          <Input
-            id="export-filename"
-            value={filename}
-            onChange={(event) => setFilename(event.target.value)}
-            className="max-w-xs"
-          />
-        </div>
+            <div>
+              <p className="pb-2 text-xs text-muted-foreground">Preview</p>
+              <ExportPreview columns={columns} rows={previewRows} />
+            </div>
 
-        <div>
-          <p className="pb-2 text-xs text-muted-foreground">Preview</p>
-          <ExportPreview columns={columns} rows={previewRows} />
-        </div>
+            <p className="text-sm text-muted-foreground">
+              Exporting {filteredTotal} of {grandTotal} rows · current filters applied
+            </p>
 
-        <p className="text-sm text-muted-foreground">
-          Exporting {filteredTotal} of {grandTotal} rows · current filters applied
-        </p>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <p className="mr-auto text-xs text-muted-foreground">
+                Saved to History · downloads automatically when ready
+              </p>
+              <Button type="button" onClick={handleGenerate} disabled={isBusy} className="gap-2">
+                {isGeneratingReport ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : null}
+                {isGeneratingReport ? 'Generating…' : 'Generate'}
+              </Button>
+            </div>
+          </TabsContent>
 
-        <div className="flex justify-end">
-          <Button type="button" onClick={handleGenerate} disabled={isGenerating} className="gap-2">
-            {isGenerating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : null}
-            {isGenerating ? 'Generating…' : 'Generate'}
-          </Button>
-        </div>
+          <TabsContent value="history" className="mt-4">
+            <ReportHistory />
+          </TabsContent>
+        </Tabs>
       </DialogContent>
     </Dialog>
   );

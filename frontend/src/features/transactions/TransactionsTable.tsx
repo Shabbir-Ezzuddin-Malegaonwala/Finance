@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/table';
 import { DEFAULT_FILTERS, PAGE_SIZE_OPTIONS, type Filters } from '@/features/transactions/filters';
 import { MobileTransactionCard } from '@/features/transactions/MobileTransactionCard';
-import { formatDate, formatSignedAmount } from '@/lib/format';
+import { usePreferences } from '@/features/preferences/usePreferences';
 import { cn } from '@/lib/utils';
 import type { Transaction, TransactionSortField, TransactionsResponse } from '@/types/api';
 
@@ -133,7 +133,10 @@ export function TransactionsTable({
         <EmptyState
           title="No transactions found"
           description="Try adjusting or clearing your filters."
-          action={{ label: 'Clear filters', onClick: () => onFiltersChange(DEFAULT_FILTERS) }}
+          action={{
+            label: 'Clear filters',
+            onClick: () => onFiltersChange({ ...DEFAULT_FILTERS, limit: filters.limit }),
+          }}
         />
       ) : null}
 
@@ -145,6 +148,7 @@ export function TransactionsTable({
 }
 
 function DesktopRow({ transaction }: { transaction: Transaction }) {
+  const { formatDate, formatSignedAmount } = usePreferences();
   return (
     <TableRow data-testid="transaction-row">
       <TableCell className="py-5">

@@ -11,6 +11,8 @@ export default defineConfig({
     proxy: { '/api': { target: 'http://localhost:4000', changeOrigin: true } },
   },
   build: {
+    // the isolated recharts vendor chunk sits just over Vite's 500 kB advisory
+    chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {
         manualChunks: {

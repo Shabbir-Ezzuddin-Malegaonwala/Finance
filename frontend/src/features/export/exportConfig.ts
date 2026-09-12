@@ -1,5 +1,5 @@
 import { readStorage, writeStorage } from '@/lib/storage';
-import type { ExportColumn } from '@/types/api';
+import type { ExportColumn, ExportPreset } from '@/types/api';
 
 export const ALL_EXPORT_COLUMNS: ExportColumn[] = [
   'id',
@@ -11,17 +11,21 @@ export const ALL_EXPORT_COLUMNS: ExportColumn[] = [
   'userName',
 ];
 
-export type ExportPresetName = 'financeSummary' | 'auditTrail' | 'everything';
+export const EXPORT_PRESETS: Record<ExportPreset, { label: string; columns: ExportColumn[] }> = {
+  'finance-summary': {
+    label: 'Finance summary',
+    columns: ['date', 'amount', 'category', 'status'],
+  },
+  'audit-trail': {
+    label: 'Audit trail',
+    columns: ['id', 'date', 'userId', 'userName', 'amount', 'status'],
+  },
+  everything: { label: 'Everything', columns: [...ALL_EXPORT_COLUMNS] },
+};
 
-export const EXPORT_PRESETS: Record<ExportPresetName, { label: string; columns: ExportColumn[] }> =
-  {
-    financeSummary: { label: 'Finance summary', columns: ['date', 'amount', 'category', 'status'] },
-    auditTrail: {
-      label: 'Audit trail',
-      columns: ['id', 'date', 'userId', 'userName', 'amount', 'status'],
-    },
-    everything: { label: 'Everything', columns: [...ALL_EXPORT_COLUMNS] },
-  };
+export function presetColumns(preset: ExportPreset): ExportColumn[] {
+  return [...EXPORT_PRESETS[preset].columns];
+}
 
 const STORAGE_KEY = 'loopr.export.lastColumns';
 
@@ -51,6 +55,6 @@ export function sanitizeFilename(name: string): string {
     .replace(/^-|-$/g, '');
 }
 
-export function defaultFilename(): string {
-  return `transactions-${new Date().toISOString().slice(0, 10)}`;
+export function defaultFilename(prefix = 'transactions'): string {
+  return `${prefix}-${new Date().toISOString().slice(0, 10)}`;
 }

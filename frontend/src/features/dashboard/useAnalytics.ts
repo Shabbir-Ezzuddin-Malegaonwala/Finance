@@ -3,6 +3,7 @@ import { get } from '@/lib/api';
 import { queryKeys } from '@/lib/queryKeys';
 import type {
   ApiEnvelope,
+  Breakdown,
   Summary,
   TransactionFilters,
   TransactionsResponse,
@@ -34,6 +35,16 @@ export function useTrends(
         { ...filters, granularity },
         { signal },
       ).then((envelope) => envelope.data),
+  });
+}
+
+export function useBreakdown(filters: TransactionFilters = EMPTY_FILTERS) {
+  return useQuery({
+    queryKey: queryKeys.analytics.breakdown(filters),
+    queryFn: ({ signal }) =>
+      get<ApiEnvelope<Breakdown>>('/analytics/breakdown', { ...filters }, { signal }).then(
+        (envelope) => envelope.data,
+      ),
   });
 }
 

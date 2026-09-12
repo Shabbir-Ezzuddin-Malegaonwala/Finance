@@ -15,25 +15,26 @@ import {
   subscribeAccessToken,
 } from '@/lib/api';
 import { readStorage, removeStorage, writeStorage } from '@/lib/storage';
-import type { ApiEnvelope, AuthSession, AuthUser } from '@/types/api';
+import type { ApiEnvelope, AuthSession, User } from '@/types/api';
 
 const SESSION_FLAG = 'loopr.session';
 
 export type AuthStatus = 'idle' | 'loading' | 'authenticated' | 'unauthenticated';
 
 export type AuthContextValue = {
-  user: AuthUser | null;
+  user: User | null;
   accessToken: string | null;
   status: AuthStatus;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  updateUser: (user: User) => void;
 };
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
-  const [user, setUser] = useState<AuthUser | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [restoreStatus, setRestoreStatus] = useState<AuthStatus>('idle');
   const accessToken = useSyncExternalStore(subscribeAccessToken, getAccessToken);
 
@@ -90,6 +91,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       status: sessionLost ? 'unauthenticated' : restoreStatus,
       login,
       logout,
+      updateUser: setUser,
     }),
     [user, accessToken, restoreStatus, sessionLost, login, logout],
   );

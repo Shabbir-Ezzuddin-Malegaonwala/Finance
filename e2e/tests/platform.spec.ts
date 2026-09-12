@@ -25,9 +25,12 @@ test('wallet reconciles with the dashboard summary and lists a wallet per person
 test('analytics renders every visualization and top lists', async () => {
   await page.getByTestId('nav-analytics').click();
   await expect(page).toHaveURL(/\/analytics/);
-  await expect(page.getByTestId('analytics-trend').locator('path.recharts-line-curve')).toHaveCount(2, {
-    timeout: 10_000,
-  });
+  await expect(page.getByTestId('analytics-trend').locator('path.recharts-line-curve')).toHaveCount(
+    2,
+    {
+      timeout: 10_000,
+    },
+  );
   await expect(page.getByTestId('analytics-category').locator('svg').first()).toBeVisible();
   await expect(page.getByTestId('analytics-status').locator('svg').first()).toBeVisible();
   await expect(page.getByTestId('analytics-top-revenue').getByRole('listitem')).toHaveCount(5);
@@ -49,31 +52,35 @@ test('analytics "export this view" generates a report and auto-downloads it', as
   await page.keyboard.press('Escape');
 });
 
-test('messages inbox shows unread items and marking read updates the bell badge', async () => {
+test('messages inbox: mark all read, mark unread and mark read drive the bell badge', async () => {
   await page.getByTestId('nav-messages').click();
   await expect(page).toHaveURL(/\/messages/);
-  await expect(page.getByTestId('message-row').first()).toBeVisible();
-  const before = Number((await page.getByTestId('bell-badge').innerText()).replace('+', ''));
-  expect(before).toBeGreaterThan(0);
-  await page.getByTestId('message-row').first().getByRole('button', { name: /mark as read/i }).click();
-  await expect(page.getByTestId('bell-badge')).toHaveText(String(before - 1));
-  await expect(page.getByTestId('message-row').first().getByTestId('message-unread-dot')).toHaveCount(0);
+  const firstRow = page.getByTestId('message-row').first();
+  await expect(firstRow).toBeVisible();
+  await page.getByRole('button', { name: /mark all as read/i }).click();
+  await expect(page.getByTestId('bell-badge')).toHaveCount(0);
+  await expect(page.getByTestId('message-unread-dot')).toHaveCount(0);
+  await firstRow.getByRole('button', { name: /mark as unread/i }).click();
+  await expect(page.getByTestId('bell-badge')).toHaveText('1');
+  await expect(firstRow.getByTestId('message-unread-dot')).toHaveCount(1);
+  await firstRow.getByRole('button', { name: /mark as read/i }).click();
+  await expect(page.getByTestId('bell-badge')).toHaveCount(0);
 });
 
 test('settings persist and change how dates render in the table', async () => {
   await page.getByTestId('nav-settings').click();
   await expect(page).toHaveURL(/\/settings/);
   await page.getByLabel(/date format/i).click();
-  await page.getByRole('option', { name: 'yyyy-MM-dd' }).click();
+  await page.getByRole('option', { name: '2024-04-20' }).click();
   await expect(page.getByTestId('settings-preview-date')).toHaveText(/^\d{4}-\d{2}-\d{2}$/);
   await page.getByRole('button', { name: /save preferences/i }).click();
-  await expect(page.getByRole('status').filter({ hasText: /saved/i })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /saved/i }).first()).toBeVisible();
   await page.getByTestId('nav-transactions').click();
   await expect(page.getByTestId('transaction-row').first()).toContainText(/\d{4}-\d{2}-\d{2}/);
   await page.getByTestId('nav-settings').click();
   await page.getByRole('button', { name: /reset to defaults/i }).click();
   await page.getByRole('button', { name: /save preferences/i }).click();
-  await expect(page.getByRole('status').filter({ hasText: /saved/i })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /saved/i }).first()).toBeVisible();
 });
 
 test('personal page lists the current session and changes the password end to end', async () => {
@@ -88,12 +95,12 @@ test('personal page lists the current session and changes the password end to en
   await expect(page.getByText(/current password is incorrect/i)).toBeVisible();
   await page.getByLabel('Current password').fill('Analyst@123');
   await page.getByRole('button', { name: /change password/i }).click();
-  await expect(page.getByRole('status').filter({ hasText: /password/i })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /password/i }).first()).toBeVisible();
   await page.getByLabel('Current password').fill('Analyst@456');
   await page.getByLabel('New password', { exact: true }).fill('Analyst@123');
   await page.getByLabel('Confirm new password').fill('Analyst@123');
   await page.getByRole('button', { name: /change password/i }).click();
-  await expect(page.getByRole('status').filter({ hasText: /password/i })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /password/i }).first()).toBeVisible();
 });
 
 test('dashboard shows the restored category breakdown', async () => {

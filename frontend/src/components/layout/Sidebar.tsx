@@ -9,21 +9,29 @@ import {
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { BrandMark } from '@/components/layout/BrandMark';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 type SidebarProps = { onNavigate?: () => void; className?: string };
 
-const COMING_SOON_ITEMS: { label: string; icon: LucideIcon }[] = [
-  { label: 'Wallet', icon: Wallet },
-  { label: 'Analytics', icon: LineChart },
-  { label: 'Personal', icon: User },
-  { label: 'Message', icon: MessageSquare },
-  { label: 'Setting', icon: Settings },
+const NAV_ITEMS: { to: string; label: string; icon: LucideIcon; testId: string }[] = [
+  { to: '/transactions', label: 'Transactions', icon: CreditCard, testId: 'nav-transactions' },
+  { to: '/wallet', label: 'Wallet', icon: Wallet, testId: 'nav-wallet' },
+  { to: '/analytics', label: 'Analytics', icon: LineChart, testId: 'nav-analytics' },
+  { to: '/personal', label: 'Personal', icon: User, testId: 'nav-personal' },
+  { to: '/messages', label: 'Message', icon: MessageSquare, testId: 'nav-messages' },
+  { to: '/settings', label: 'Setting', icon: Settings, testId: 'nav-settings' },
 ];
 
 const ITEM_BASE =
   'relative flex items-center gap-4 rounded-l-full py-3 pl-6 pr-4 text-base font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
+const itemClassName = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    ITEM_BASE,
+    isActive
+      ? 'text-primary after:absolute after:right-0 after:top-1/2 after:h-6 after:w-1 after:-translate-y-1/2 after:rounded-l-full after:bg-accent'
+      : 'text-muted-foreground hover:text-foreground',
+  );
 
 function DashboardIcon({ active }: { active: boolean }) {
   const shape = active
@@ -50,14 +58,8 @@ export function Sidebar({ onNavigate, className }: SidebarProps) {
           to="/"
           end
           onClick={onNavigate}
-          className={({ isActive }) =>
-            cn(
-              ITEM_BASE,
-              isActive
-                ? 'text-primary after:absolute after:right-0 after:top-1/2 after:h-6 after:w-1 after:-translate-y-1/2 after:rounded-l-full after:bg-accent'
-                : 'text-muted-foreground hover:text-foreground',
-            )
-          }
+          data-testid="nav-dashboard"
+          className={itemClassName}
         >
           {({ isActive }) => (
             <>
@@ -66,36 +68,17 @@ export function Sidebar({ onNavigate, className }: SidebarProps) {
             </>
           )}
         </NavLink>
-        <NavLink
-          to="/transactions"
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            cn(
-              ITEM_BASE,
-              isActive
-                ? 'text-primary after:absolute after:right-0 after:top-1/2 after:h-6 after:w-1 after:-translate-y-1/2 after:rounded-l-full after:bg-accent'
-                : 'text-muted-foreground hover:text-foreground',
-            )
-          }
-        >
-          <CreditCard className="h-5 w-5" aria-hidden="true" />
-          Transactions
-        </NavLink>
-        {COMING_SOON_ITEMS.map(({ label, icon: Icon }) => (
-          <Tooltip key={label}>
-            <TooltipTrigger asChild>
-              <span
-                role="link"
-                aria-disabled="true"
-                tabIndex={0}
-                className={cn(ITEM_BASE, 'cursor-not-allowed text-muted-foreground/60')}
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                {label}
-              </span>
-            </TooltipTrigger>
-            <TooltipContent side="right">Coming soon</TooltipContent>
-          </Tooltip>
+        {NAV_ITEMS.map(({ to, label, icon: Icon, testId }) => (
+          <NavLink
+            key={to}
+            to={to}
+            onClick={onNavigate}
+            data-testid={testId}
+            className={itemClassName}
+          >
+            <Icon className="h-5 w-5" aria-hidden="true" />
+            {label}
+          </NavLink>
         ))}
       </nav>
     </aside>

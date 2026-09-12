@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
-import { ApiError, get, getAccessToken, setAccessToken } from '@/lib/api';
+import { ApiError, del, get, getAccessToken, patch, put, setAccessToken } from '@/lib/api';
 import { apiError, session } from '@/test/mocks/handlers';
 import { server } from '@/test/mocks/server';
 
@@ -139,5 +139,29 @@ describe('api error mapping', () => {
 
     await get('/transactions', { page: 2, q: '', status: 'Paid' });
     expect(seen).toEqual({ authorization: 'Bearer abc', search: '?page=2&status=Paid' });
+  });
+});
+
+describe('api write verbs', () => {
+  it('sends PATCH and PUT with a JSON body and DELETE without one', async () => {
+    const seen: { method: string; body: string }[] = [];
+    const record = async ({ request }: { request: Request }) => {
+      seen.push({ method: request.method, body: await request.text() });
+      return new HttpResponse(null, { status: 204 });
+    };
+    server.use(
+      http.patch('/api/users/me', record),
+      http.put('/api/users/me/preferences', record),
+      http.delete('/api/reports/rpt_001', record),
+    );
+
+    await patch('/users/me', { name: 'Aarav' });
+    await put('/users/me/preferences', { pageSize: 25 });
+    await del('/reports/rpt_001');
+    expect(seen).toEqual([
+      { method: 'PATCH', body: '{"name":"Aarav"}' },
+      { method: 'PUT', body: '{"pageSize":25}' },
+      { method: 'DELETE', body: '' },
+    ]);
   });
 });

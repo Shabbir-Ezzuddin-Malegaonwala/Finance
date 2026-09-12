@@ -6,24 +6,25 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { formatCurrency, formatDate } from '@/lib/format';
+import { usePreferences } from '@/features/preferences/usePreferences';
 import { EXPORT_COLUMN_LABELS, type ExportColumn, type Transaction } from '@/types/api';
 
 const PREVIEW_ROW_COUNT = 3;
 
-function cellValue(transaction: Transaction, column: ExportColumn): string {
-  switch (column) {
-    case 'date':
-      return formatDate(transaction.date);
-    case 'amount':
-      return formatCurrency(transaction.amount);
-    default:
-      return String(transaction[column]);
-  }
-}
-
 export function ExportPreview({ columns, rows }: { columns: ExportColumn[]; rows: Transaction[] }) {
+  const { formatCurrency, formatDate } = usePreferences();
   const previewRows = rows.slice(0, PREVIEW_ROW_COUNT);
+
+  const cellValue = (transaction: Transaction, column: ExportColumn): string => {
+    switch (column) {
+      case 'date':
+        return formatDate(transaction.date);
+      case 'amount':
+        return formatCurrency(transaction.amount);
+      default:
+        return String(transaction[column]);
+    }
+  };
 
   if (columns.length === 0) {
     return <p className="text-xs text-muted-foreground">Pick columns to see a preview.</p>;

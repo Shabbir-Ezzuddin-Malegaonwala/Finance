@@ -45,7 +45,7 @@ export type QueryParams = Record<string, string | number | boolean | undefined>;
 export type RequestOptions = { signal?: AbortSignal };
 
 type RequestSpec = {
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
   path: string;
   params?: QueryParams;
   body?: unknown;
@@ -133,6 +133,22 @@ export function post<T>(path: string, body?: unknown, options?: RequestOptions) 
   return request<T>({ method: 'POST', path, body, signal: options?.signal });
 }
 
+export function patch<T>(path: string, body?: unknown, options?: RequestOptions) {
+  return request<T>({ method: 'PATCH', path, body, signal: options?.signal });
+}
+
+export function put<T>(path: string, body?: unknown, options?: RequestOptions) {
+  return request<T>({ method: 'PUT', path, body, signal: options?.signal });
+}
+
+export function del<T>(path: string, options?: RequestOptions) {
+  return request<T>({ method: 'DELETE', path, signal: options?.signal });
+}
+
 export function postForResponse(path: string, body?: unknown, options?: RequestOptions) {
   return requestResponse({ method: 'POST', path, body, signal: options?.signal });
+}
+
+export function getForResponse(path: string, params?: QueryParams, options?: RequestOptions) {
+  return requestResponse({ method: 'GET', path, params, signal: options?.signal });
 }

@@ -48,6 +48,14 @@ describe('parseFilters / filtersToSearchParams round trip', () => {
     expect(parsed.page).toBe(DEFAULT_FILTERS.page);
     expect(parsed.limit).toBe(DEFAULT_FILTERS.limit);
   });
+
+  it('takes the page size from the given defaults and omits it from the URL when unchanged', () => {
+    const defaults = { ...DEFAULT_FILTERS, limit: 25 as const };
+    expect(parseFilters(new URLSearchParams(), defaults).limit).toBe(25);
+    expect(parseFilters(new URLSearchParams({ limit: '50' }), defaults).limit).toBe(50);
+    expect(filtersToSearchParams({ ...DEFAULT_FILTERS, limit: 25 }, defaults).toString()).toBe('');
+    expect(filtersToSearchParams(DEFAULT_FILTERS, defaults).toString()).toBe('limit=10');
+  });
 });
 
 describe('toApiQuery', () => {

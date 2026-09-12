@@ -145,7 +145,7 @@ export function FiltersBar({
 
   function clearAll() {
     setSearchText('');
-    onFiltersChange(DEFAULT_FILTERS);
+    onFiltersChange({ ...DEFAULT_FILTERS, limit: filters.limit });
   }
 
   return (

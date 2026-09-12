@@ -1,10 +1,11 @@
 import { Avatar } from '@/components/common/Avatar';
 import { StatusChip } from '@/components/feedback/StatusChip';
-import { formatDate, formatSignedAmount } from '@/lib/format';
+import { usePreferences } from '@/features/preferences/usePreferences';
 import { cn } from '@/lib/utils';
 import type { Transaction } from '@/types/api';
 
 export function MobileTransactionCard({ transaction }: { transaction: Transaction }) {
+  const { formatDate, formatSignedAmount } = usePreferences();
   return (
     <div data-testid="transaction-card" className="rounded-2xl bg-card p-4">
       <div className="flex items-center gap-3">

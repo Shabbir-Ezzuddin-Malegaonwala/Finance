@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Avatar } from '@/components/common/Avatar';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatSignedAmount } from '@/lib/format';
+import { usePreferences } from '@/features/preferences/usePreferences';
 import { cn } from '@/lib/utils';
 import type { Transaction } from '@/types/api';
 
@@ -11,6 +11,7 @@ export function RecentTransactionsSkeleton() {
 }
 
 export function RecentTransactions({ transactions }: { transactions: Transaction[] }) {
+  const { formatSignedAmount } = usePreferences();
   return (
     <div data-testid="recent-transactions" className="animate-fade-up rounded-2xl bg-card p-6">
       <div className="flex items-center justify-between">

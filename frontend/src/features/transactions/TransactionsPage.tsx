@@ -1,33 +1,27 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { ExportModal } from '@/features/export/ExportModal';
-import { filtersToSearchParams, parseFilters, type Filters } from '@/features/transactions/filters';
+import { usePreferences } from '@/features/preferences/usePreferences';
+import {
+  DEFAULT_FILTERS,
+  filtersToSearchParams,
+  parseFilters,
+  type Filters,
+} from '@/features/transactions/filters';
 import { FiltersBar } from '@/features/transactions/FiltersBar';
 import { TransactionsTable } from '@/features/transactions/TransactionsTable';
-import { useTransactions } from '@/features/transactions/useTransactions';
-import { get } from '@/lib/api';
-import { queryKeys } from '@/lib/queryKeys';
-import type { TransactionsResponse } from '@/types/api';
-
-function useGrandTotal() {
-  return useQuery({
-    queryKey: queryKeys.transactions.list({ page: 1, limit: 1 }),
-    queryFn: ({ signal }) =>
-      get<TransactionsResponse>('/transactions', { page: 1, limit: 1 }, { signal }),
-    staleTime: 5 * 60 * 1000,
-    select: (response) => response.meta.total,
-  });
-}
+import { useGrandTotal, useTransactions } from '@/features/transactions/useTransactions';
 
 export function TransactionsPage() {
+  const { pageSize } = usePreferences();
   const [searchParams, setSearchParams] = useSearchParams();
   const [exportOpen, setExportOpen] = useState(false);
-  const filters = parseFilters(searchParams);
+  const defaults: Filters = { ...DEFAULT_FILTERS, limit: pageSize };
+  const filters = parseFilters(searchParams, defaults);
 
-  const setFilters = (next: Filters) => setSearchParams(filtersToSearchParams(next));
+  const setFilters = (next: Filters) => setSearchParams(filtersToSearchParams(next, defaults));
 
   const transactionsQuery = useTransactions(filters);
   const grandTotalQuery = useGrandTotal();

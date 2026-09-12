@@ -1,18 +1,56 @@
 import { addDays, format, getISODay, isValid, parse, parseISO } from 'date-fns';
-import type { TransactionCategory } from '@/types/api';
+import type { DateFormatPattern, NumberLocale, TransactionCategory } from '@/types/api';
 
-const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+export const DATE_FORMAT_PATTERNS = [
+  'EEE,d MMM yyyy',
+  'dd/MM/yyyy',
+  'yyyy-MM-dd',
+  'MMM d, yyyy',
+] as const satisfies readonly DateFormatPattern[];
 
-export function formatCurrency(amount: number) {
-  return usdFormatter.format(amount);
+export const NUMBER_LOCALES: Record<NumberLocale, string> = {
+  'en-US': 'English (US)',
+  'en-IN': 'English (India)',
+  'en-GB': 'English (UK)',
+  'de-DE': 'German (Germany)',
+};
+
+const currencyFormatters = new Map<NumberLocale, Intl.NumberFormat>();
+
+function currencyFormatter(locale: NumberLocale) {
+  let formatter = currencyFormatters.get(locale);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, { style: 'currency', currency: 'USD' });
+    currencyFormatters.set(locale, formatter);
+  }
+  return formatter;
 }
 
-export function formatDate(iso: string) {
-  return format(parseISO(iso), 'EEE,d MMM yyyy');
+export function formatCurrency(amount: number, locale: NumberLocale = 'en-US') {
+  return currencyFormatter(locale).format(amount);
 }
 
-export function formatSignedAmount(amount: number, category: TransactionCategory) {
-  return `${category === 'Revenue' ? '+' : '-'}${usdFormatter.format(amount)}`;
+export function formatDate(iso: string, pattern: DateFormatPattern = 'EEE,d MMM yyyy') {
+  return format(parseISO(iso), pattern);
+}
+
+export function formatAxisCurrency(value: number) {
+  const abs = Math.abs(value);
+  const sign = value < 0 ? '-' : '';
+  return abs >= 1000 ? `${sign}$${Math.round(abs / 1000)}k` : `${sign}$${Math.round(abs)}`;
+}
+
+export function deltaPercent(current: number, previous: number): number | null {
+  if (previous === 0) return null;
+  return ((current - previous) / Math.abs(previous)) * 100;
+}
+
+export function formatSignedAmount(
+  amount: number,
+  category: TransactionCategory,
+  locale: NumberLocale = 'en-US',
+) {
+  return `${category === 'Revenue' ? '+' : '-'}${currencyFormatter(locale).format(amount)}`;
 }
 
 type TrendPeriod = { start: Date; kind: 'month' | 'week' | 'day' };

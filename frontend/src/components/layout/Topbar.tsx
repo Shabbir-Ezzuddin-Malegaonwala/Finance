@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Bell, LogOut, Menu, Search } from 'lucide-react';
+import { LogOut, Menu, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAlertChips } from '@/components/feedback/AlertChips';
 import { Avatar } from '@/components/common/Avatar';
+import { NotificationsMenu } from '@/components/layout/NotificationsMenu';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Button } from '@/components/ui/button';
 import {
@@ -70,19 +71,7 @@ export function Topbar({ title }: { title: string }) {
           />
         </form>
 
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Notifications (coming soon)"
-          disabled
-          className="relative rounded-full disabled:opacity-100"
-        >
-          <Bell className="h-5 w-5" />
-          <span
-            aria-hidden="true"
-            className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-primary ring-2 ring-background"
-          />
-        </Button>
+        <NotificationsMenu />
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

@@ -9,7 +9,8 @@ import {
   Wallet,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatCurrency } from '@/lib/format';
+import { usePreferences } from '@/features/preferences/usePreferences';
+import { deltaPercent } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { PeriodTotals, Summary } from '@/types/api';
 
@@ -47,12 +48,8 @@ function useAnimatedNumber(target: number) {
   return value;
 }
 
-function deltaPercent(current: number, previous: number) {
-  if (previous === 0) return null;
-  return ((current - previous) / Math.abs(previous)) * 100;
-}
-
 function StatCard({ definition, summary }: { definition: StatDefinition; summary: Summary }) {
+  const { formatCurrency } = usePreferences();
   const target = summary[definition.key];
   const animated = useAnimatedNumber(target);
   const previous = summary.previousPeriod?.[definition.key];

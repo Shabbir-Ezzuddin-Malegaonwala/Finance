@@ -68,14 +68,17 @@ function parseNumber(value: string | null): number | null {
 
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100] as const;
 
-export function parseFilters(searchParams: URLSearchParams): Filters {
+export function parseFilters(
+  searchParams: URLSearchParams,
+  defaults: Filters = DEFAULT_FILTERS,
+): Filters {
   const sort = searchParams.get('sort');
   const order = searchParams.get('order');
   const page = parseNumber(searchParams.get('page'));
   const limit = parseNumber(searchParams.get('limit'));
 
   return {
-    q: searchParams.get('q') ?? DEFAULT_FILTERS.q,
+    q: searchParams.get('q') ?? defaults.q,
     dateFrom: parseIsoDayParam(searchParams.get('dateFrom')),
     dateTo: parseIsoDayParam(searchParams.get('dateTo')),
     amountMin: parseNumber(searchParams.get('amountMin')),
@@ -86,19 +89,20 @@ export function parseFilters(searchParams: URLSearchParams): Filters {
     sort:
       sort && SORT_FIELDS.includes(sort as TransactionSortField)
         ? (sort as TransactionSortField)
-        : DEFAULT_FILTERS.sort,
-    order: order === 'asc' || order === 'desc' ? order : DEFAULT_FILTERS.order,
-    page: page && Number.isInteger(page) && page >= 1 ? page : DEFAULT_FILTERS.page,
+        : defaults.sort,
+    order: order === 'asc' || order === 'desc' ? order : defaults.order,
+    page: page && Number.isInteger(page) && page >= 1 ? page : defaults.page,
     limit:
-      limit && (PAGE_SIZE_OPTIONS as readonly number[]).includes(limit)
-        ? limit
-        : DEFAULT_FILTERS.limit,
+      limit && (PAGE_SIZE_OPTIONS as readonly number[]).includes(limit) ? limit : defaults.limit,
   };
 }
 
-export function filtersToSearchParams(filters: Filters): URLSearchParams {
+export function filtersToSearchParams(
+  filters: Filters,
+  defaults: Filters = DEFAULT_FILTERS,
+): URLSearchParams {
   const params = new URLSearchParams();
-  if (filters.q !== DEFAULT_FILTERS.q) params.set('q', filters.q);
+  if (filters.q !== defaults.q) params.set('q', filters.q);
   if (filters.dateFrom) params.set('dateFrom', filters.dateFrom);
   if (filters.dateTo) params.set('dateTo', filters.dateTo);
   if (filters.amountMin !== null) params.set('amountMin', String(filters.amountMin));
@@ -106,10 +110,10 @@ export function filtersToSearchParams(filters: Filters): URLSearchParams {
   if (filters.category.length) params.set('category', filters.category.join(','));
   if (filters.status.length) params.set('status', filters.status.join(','));
   if (filters.userId.length) params.set('userId', filters.userId.join(','));
-  if (filters.sort !== DEFAULT_FILTERS.sort) params.set('sort', filters.sort);
-  if (filters.order !== DEFAULT_FILTERS.order) params.set('order', filters.order);
-  if (filters.page !== DEFAULT_FILTERS.page) params.set('page', String(filters.page));
-  if (filters.limit !== DEFAULT_FILTERS.limit) params.set('limit', String(filters.limit));
+  if (filters.sort !== defaults.sort) params.set('sort', filters.sort);
+  if (filters.order !== defaults.order) params.set('order', filters.order);
+  if (filters.page !== defaults.page) params.set('page', String(filters.page));
+  if (filters.limit !== defaults.limit) params.set('limit', String(filters.limit));
   return params;
 }
 

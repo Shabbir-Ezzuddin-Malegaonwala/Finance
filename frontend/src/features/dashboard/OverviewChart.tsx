@@ -17,20 +17,14 @@ import {
 } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ChartTooltip } from '@/components/charts/ChartTooltip';
-import { formatCurrency, formatTrendPeriod, formatTrendPeriodFull } from '@/lib/format';
-import type { TrendGranularity, TrendPoint } from '@/types/api';
+import { usePreferences } from '@/features/preferences/usePreferences';
+import { formatAxisCurrency, formatTrendPeriod, formatTrendPeriodFull } from '@/lib/format';
+import { TREND_GRANULARITY_LABELS, type TrendGranularity, type TrendPoint } from '@/types/api';
 
-const GRANULARITY_OPTIONS: { value: TrendGranularity; label: string }[] = [
-  { value: 'month', label: 'Monthly' },
-  { value: 'week', label: 'Weekly' },
-  { value: 'day', label: 'Daily' },
-];
-
-function axisCurrency(value: number) {
-  return value >= 1000 ? `$${Math.round(value / 1000)}k` : `$${Math.round(value)}`;
-}
+const GRANULARITIES = Object.keys(TREND_GRANULARITY_LABELS) as TrendGranularity[];
 
 function OverviewTooltip({ active, payload, label }: TooltipProps<number, string>) {
+  const { formatCurrency } = usePreferences();
   const series = payload?.[0];
   if (!active || !series || typeof label !== 'string') return null;
   return (
@@ -77,9 +71,9 @@ export function OverviewChart({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {GRANULARITY_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+              {GRANULARITIES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {TREND_GRANULARITY_LABELS[value]}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -104,7 +98,7 @@ export function OverviewChart({
               axisLine={false}
               tickLine={false}
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
-              tickFormatter={axisCurrency}
+              tickFormatter={formatAxisCurrency}
               width={48}
             />
             <Tooltip

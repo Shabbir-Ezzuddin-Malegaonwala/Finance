@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { useAuth } from '@/features/auth/useAuth';
+import { analystUser } from '@/test/mocks/handlers';
 import { server } from '@/test/mocks/server';
 
 function StatusProbe() {
@@ -43,13 +44,7 @@ describe('AuthProvider session restore gating', () => {
     server.use(
       http.post('/api/auth/refresh', () => {
         refreshCalls += 1;
-        return HttpResponse.json({
-          data: {
-            accessToken: 'x',
-            expiresIn: 900,
-            user: { id: '1', email: 'a@b.com', name: 'A', avatarUrl: '', role: 'analyst' },
-          },
-        });
+        return HttpResponse.json({ data: { accessToken: 'x', expiresIn: 900, user: analystUser } });
       }),
     );
     window.localStorage.setItem('loopr.session', '1');

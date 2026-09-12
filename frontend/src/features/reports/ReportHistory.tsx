@@ -1,0 +1,148 @@
+import { useState } from 'react';
+import { Download, FileText, Loader2, Trash2 } from 'lucide-react';
+import { ConfirmDialog } from '@/components/common/ConfirmDialog';
+import { useAlertChips } from '@/components/feedback/AlertChips';
+import { EmptyState } from '@/components/feedback/EmptyState';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { usePreferences } from '@/features/preferences/usePreferences';
+import { ReportStatusChip } from '@/features/reports/ReportStatusChip';
+import { formatBytes } from '@/features/reports/formatBytes';
+import { useDeleteReport, useDownloadReport, useReports } from '@/features/reports/useReports';
+import type { Report } from '@/types/api';
+
+const HISTORY_PAGE_SIZE = 20;
+
+function ReportRow({
+  report,
+  onDownload,
+  onDelete,
+  isDownloading,
+}: {
+  report: Report;
+  onDownload: (report: Report) => void;
+  onDelete: (report: Report) => void;
+  isDownloading: boolean;
+}) {
+  const { formatDate } = usePreferences();
+  return (
+    <li
+      data-testid="report-row"
+      className="grid grid-cols-[1fr_auto] items-center gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]"
+    >
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium text-foreground">{report.filename}</p>
+        <p className="text-xs text-muted-foreground">
+          {formatDate(report.createdAt)} · {report.rowCount ?? '—'} rows ·{' '}
+          {formatBytes(report.sizeBytes)}
+        </p>
+        {report.error ? <p className="text-xs text-destructive">{report.error}</p> : null}
+      </div>
+      <ReportStatusChip status={report.status} className="justify-self-end" />
+      <div className="col-span-2 flex justify-end gap-2 sm:col-span-1">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() => onDownload(report)}
+          disabled={report.status !== 'ready' || isDownloading}
+        >
+          {isDownloading ? (
+            <Loader2 className="animate-spin" aria-hidden="true" />
+          ) : (
+            <Download aria-hidden="true" />
+          )}
+          Download
+        </Button>
+        <Button type="button" variant="ghost" size="sm" onClick={() => onDelete(report)}>
+          <Trash2 aria-hidden="true" />
+          Delete
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+export function ReportHistory() {
+  const { data, isPending, isError } = useReports({ page: 1, limit: HISTORY_PAGE_SIZE });
+  const download = useDownloadReport();
+  const remove = useDeleteReport();
+  const { pushChip, pushApiErrorChip } = useAlertChips();
+  const [pendingDelete, setPendingDelete] = useState<Report | null>(null);
+
+  const handleDownload = async (report: Report) => {
+    try {
+      const result = await download.mutateAsync(report);
+      pushChip(`Downloaded ${result.rowCount} rows to ${result.filename}`, 'success');
+    } catch (caughtError) {
+      pushApiErrorChip(caughtError);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete) return;
+    try {
+      await remove.mutateAsync(pendingDelete.id);
+      pushChip(`Deleted ${pendingDelete.filename}`, 'success');
+      setPendingDelete(null);
+    } catch (caughtError) {
+      pushApiErrorChip(caughtError);
+    }
+  };
+
+  if (isPending) {
+    return (
+      <div data-testid="reports-history" className="space-y-2">
+        <Skeleton className="h-14 rounded-xl" />
+        <Skeleton className="h-14 rounded-xl" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <p data-testid="reports-history" className="text-sm text-destructive">
+        Couldn&apos;t load report history.
+      </p>
+    );
+  }
+
+  const reports = data?.data ?? [];
+
+  return (
+    <div data-testid="reports-history">
+      {reports.length === 0 ? (
+        <EmptyState
+          title="No reports yet"
+          description="Generate a report from the Configure tab and it will show up here."
+          icon={<FileText className="h-6 w-6" aria-hidden="true" />}
+          className="py-10"
+        />
+      ) : (
+        <ul className="divide-y divide-border">
+          {reports.map((report) => (
+            <ReportRow
+              key={report.id}
+              report={report}
+              onDownload={handleDownload}
+              onDelete={setPendingDelete}
+              isDownloading={download.isPending && download.variables?.id === report.id}
+            />
+          ))}
+        </ul>
+      )}
+
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete report?"
+        description={`${pendingDelete?.filename} will be removed from your history. This can't be undone.`}
+        confirmLabel="Confirm delete"
+        isPending={remove.isPending}
+        onConfirm={handleConfirmDelete}
+      />
+    </div>
+  );
+}

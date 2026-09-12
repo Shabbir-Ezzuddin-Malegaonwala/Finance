@@ -5,6 +5,11 @@ import { Topbar } from '@/components/layout/Topbar';
 const PAGE_TITLES: Record<string, string> = {
   '/': 'Dashboard',
   '/transactions': 'Transactions',
+  '/wallet': 'Wallet',
+  '/analytics': 'Analytics',
+  '/personal': 'Personal',
+  '/messages': 'Messages',
+  '/settings': 'Settings',
 };
 
 export function AppShell() {

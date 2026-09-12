@@ -22,6 +22,20 @@ describe('formatDate', () => {
   it('renders the contract date shape', () => {
     expect(formatDate('2024-04-20T08:34:12.000Z')).toBe('Sat,20 Apr 2024');
   });
+
+  it('renders each preference pattern', () => {
+    expect(formatDate('2024-04-20T08:34:12.000Z', 'dd/MM/yyyy')).toBe('20/04/2024');
+    expect(formatDate('2024-04-20T08:34:12.000Z', 'yyyy-MM-dd')).toBe('2024-04-20');
+    expect(formatDate('2024-04-20T08:34:12.000Z', 'MMM d, yyyy')).toBe('Apr 20, 2024');
+  });
+});
+
+describe('formatCurrency locales', () => {
+  it('keeps USD while grouping digits per locale', () => {
+    expect(formatCurrency(123456.5, 'en-IN')).toBe('$1,23,456.50');
+    expect(formatCurrency(1234.5, 'de-DE')).toBe('1.234,50 $');
+    expect(formatSignedAmount(1234.5, 'Expense', 'en-GB')).toBe('-US$1,234.50');
+  });
 });
 
 describe('formatTrendPeriod', () => {
