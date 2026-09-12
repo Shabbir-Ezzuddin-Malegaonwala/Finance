@@ -185,3 +185,22 @@ type Notification = { id: string; key: string; type: 'pending' | 'large' | 'summ
 
 ## Seed changes
 Users get `preferences` defaults and `createdAt`. Notifications collection generated as above (idempotent by `key`; `readBy` preserved on re-seed via `$setOnInsert`). Indexes: `notifications { createdAt: -1 }`, `{ key: 1 } unique`, `{ type: 1, createdAt: -1 }`.
+
+## Reports (Report generation → File download)
+
+```ts
+type Report = {
+  id: string; filename: string;            // sanitised, ends with .csv
+  status: 'generating' | 'ready' | 'failed';
+  columns: ExportColumn[]; filters: ExportFilters;
+  rowCount: number | null; sizeBytes: number | null;
+  createdAt: string; completedAt: string | null; error: string | null;
+}
+```
+### `POST /reports`  body = same as `POST /exports/transactions` (`columns` 1..7 whitelist, `filters`, `filename`) → `201 { data: Report }` with `status: 'ready'` (generation is synchronous and stored; on failure the record is saved with `status: 'failed'` and the response is still `201` so the history shows it). Generating a report also creates a `report` notification ("Report <filename> is ready · N rows"). Stored CSV is capped at 16 MB (`REPORT_TOO_LARGE`, 413).
+### `GET /reports?page&limit(≤50)` → `200 { data: Report[], meta: { page, limit, total, totalPages } }` newest first (caller's reports only).
+### `GET /reports/:id` → `200 { data: Report }` | `REPORT_NOT_FOUND` (404)
+### `GET /reports/:id/download` → the stored CSV: `text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="<filename>"`, `X-Row-Count`; `REPORT_NOT_READY` (409) unless `status = ready`.
+### `DELETE /reports/:id` → `204`.
+Notification type union becomes `'pending' | 'large' | 'summary' | 'report'`; report notifications carry `reportId`.
+Indexes: `reports { userId: 1, createdAt: -1 }`.
