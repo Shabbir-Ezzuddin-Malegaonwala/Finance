@@ -12,6 +12,7 @@ export type NotificationRecord = {
   amount: number | null;
   transactionId: number | null;
   reportId: string | null;
+  userId: string | null;
   createdAt: Date;
   readBy: string[];
 };
@@ -25,6 +26,7 @@ const notificationSchema = new Schema<NotificationRecord>(
     amount: { type: Number, default: null },
     transactionId: { type: Number, default: null },
     reportId: { type: String, default: null },
+    userId: { type: String, default: null },
     createdAt: { type: Date, required: true },
     readBy: { type: [String], default: [] },
   },
@@ -33,5 +35,7 @@ const notificationSchema = new Schema<NotificationRecord>(
 
 notificationSchema.index({ createdAt: -1 });
 notificationSchema.index({ type: 1, createdAt: -1 });
+notificationSchema.index({ userId: 1, createdAt: -1 });
+notificationSchema.index({ readBy: 1 });
 
 export const NotificationModel = model<NotificationRecord>('Notification', notificationSchema);

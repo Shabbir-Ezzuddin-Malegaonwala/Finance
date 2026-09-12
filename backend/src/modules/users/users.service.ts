@@ -18,7 +18,7 @@ export const updateProfile = async (
 export const changePassword = async (
   userId: string,
   body: ChangePasswordBody,
-  currentFamilyId: string | undefined,
+  currentFamilyId: string,
 ): Promise<void> => {
   const user = await UserModel.findOne({ userId }).lean();
   const currentMatches = await bcrypt.compare(

@@ -24,6 +24,10 @@ apiRouter.get(
 );
 apiRouter.use('/auth', authRouter);
 apiRouter.use(authenticate);
+apiRouter.use((_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 apiRouter.use('/transactions', transactionsRouter);
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/exports', exportsRouter);

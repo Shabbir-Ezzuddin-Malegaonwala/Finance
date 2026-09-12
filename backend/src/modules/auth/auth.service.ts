@@ -146,9 +146,11 @@ const revokeFamily = (familyId: string) =>
 
 export const verifyAccessToken = (token: string): AccessTokenPayload => {
   try {
-    return jwt.verify(token, env.JWT_ACCESS_SECRET, {
+    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, {
       algorithms: ['HS256'],
-    }) as AccessTokenPayload;
+    }) as Partial<AccessTokenPayload>;
+    if (!payload.sub || !payload.role || !payload.familyId) throw tokenInvalid();
+    return payload as AccessTokenPayload;
   } catch (error) {
     throw error instanceof jwt.TokenExpiredError ? tokenExpired() : tokenInvalid();
   }
@@ -251,7 +253,10 @@ export const revokeFamilyForUser = async (userId: string, familyId: string) => {
   if (result.matchedCount === 0) throw sessionNotFound();
 };
 
-export const revokeOtherFamilies = (userId: string, currentFamilyId: string | undefined) =>
+export const isFamilyActive = (familyId: string) =>
+  RefreshTokenModel.exists({ familyId, revoked: false }).then(Boolean);
+
+export const revokeOtherFamilies = (userId: string, currentFamilyId: string) =>
   RefreshTokenModel.updateMany(
     { userId, familyId: { $ne: currentFamilyId }, revoked: false },
     { revoked: true },

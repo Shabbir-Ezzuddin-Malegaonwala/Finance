@@ -134,13 +134,13 @@ const toPublicNotification = (
 
 export const listNotifications = async (userId: string, query: NotificationListQuery) => {
   const { page, limit, unread, type } = query;
-  const filter: Record<string, unknown> = {};
+  const filter: Record<string, unknown> = { userId: { $in: [null, userId] } };
   if (type) filter.type = { $in: type };
   if (unread !== undefined) filter.readBy = unread ? { $ne: userId } : userId;
 
   const [total, unreadCount] = await Promise.all([
     NotificationModel.countDocuments(filter),
-    NotificationModel.countDocuments({ readBy: { $ne: userId } }),
+    NotificationModel.countDocuments({ userId: { $in: [null, userId] }, readBy: { $ne: userId } }),
   ]);
   const window = clampPage(page, limit, total);
   const rows = await NotificationModel.find(filter)
@@ -160,20 +160,25 @@ export const setReadState = async (
   read: boolean,
 ): Promise<PublicNotification> => {
   const update = read ? { $addToSet: { readBy: userId } } : { $pull: { readBy: userId } };
-  const notification = await NotificationModel.findByIdAndUpdate(id, update, { new: true }).lean();
+  const notification = await NotificationModel.findOneAndUpdate(
+    { _id: id, userId: { $in: [null, userId] } },
+    update,
+    { new: true },
+  ).lean();
   if (!notification) throw notificationNotFound(id);
   return toPublicNotification(notification, userId);
 };
 
 export const markAllRead = async (userId: string): Promise<number> => {
   const result = await NotificationModel.updateMany(
-    { readBy: { $ne: userId } },
+    { userId: { $in: [null, userId] }, readBy: { $ne: userId } },
     { $addToSet: { readBy: userId } },
   );
   return result.modifiedCount;
 };
 
 export const createReportNotification = async (
+  userId: string,
   reportId: string,
   filename: string,
   rowCount: number,
@@ -186,7 +191,11 @@ export const createReportNotification = async (
     amount: null,
     transactionId: null,
     reportId,
+    userId,
     createdAt: new Date(),
     readBy: [],
   });
 };
+
+export const deleteReportNotification = (reportId: string) =>
+  NotificationModel.deleteOne({ key: `report-${reportId}` });

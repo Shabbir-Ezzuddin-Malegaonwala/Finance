@@ -280,4 +280,35 @@ describe('sessions', () => {
     const refreshOwn = await request(app).post('/api/auth/refresh').set('Cookie', ownCookie);
     expect(refreshOwn.status).toBe(200);
   });
+
+  it('a revoked session access token stops working immediately', async () => {
+    const first = await loginAsAnalyst(app);
+    const second = await request(app).post('/api/auth/login').send(ANALYST_CREDENTIALS);
+    const secondToken = second.body.data.accessToken as string;
+    const sessions = await request(app).get('/api/auth/sessions').set(bearer(first.accessToken));
+    const other = (sessions.body.data as { familyId: string; current: boolean }[]).find(
+      (session) => !session.current,
+    );
+
+    await request(app)
+      .delete(`/api/auth/sessions/${other?.familyId}`)
+      .set(bearer(first.accessToken));
+
+    const afterRevoke = await request(app)
+      .get('/api/transactions?limit=1')
+      .set(bearer(secondToken));
+    expect(afterRevoke.status).toBe(401);
+    expect(afterRevoke.body.code).toBe('AUTH_TOKEN_INVALID');
+    const stillWorks = await request(app)
+      .get('/api/transactions?limit=1')
+      .set(bearer(first.accessToken));
+    expect(stillWorks.status).toBe(200);
+  });
+
+  it('logout invalidates the access token immediately', async () => {
+    const { accessToken, refreshCookie } = await loginAsAnalyst(app);
+    await request(app).post('/api/auth/logout').set('Cookie', refreshCookie);
+    const afterLogout = await request(app).get('/api/auth/me').set(bearer(accessToken));
+    expect(afterLogout.status).toBe(401);
+  });
 });

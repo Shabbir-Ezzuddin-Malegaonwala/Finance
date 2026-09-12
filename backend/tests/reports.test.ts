@@ -142,4 +142,34 @@ describe('reports', () => {
 
     expect(rows.some((row) => row.reportId === created.body.data.id)).toBe(true);
   });
+
+  it('deleting a report also removes its notification', async () => {
+    const created = await request(app)
+      .post('/api/reports')
+      .set(bearer(accessToken))
+      .send({ columns: ['id'], filename: 'cascade' });
+    const id = created.body.data.id as string;
+    await request(app).delete(`/api/reports/${id}`).set(bearer(accessToken));
+
+    const notifications = await request(app)
+      .get('/api/notifications')
+      .set(bearer(accessToken))
+      .query({ type: 'report', limit: 50 });
+    const rows = notifications.body.data as { reportId: string }[];
+    expect(rows.some((row) => row.reportId === id)).toBe(false);
+  });
+
+  it('never returns the stored csv in list or detail responses', async () => {
+    await request(app)
+      .post('/api/reports')
+      .set(bearer(accessToken))
+      .send({ columns: ['id'] });
+    const list = await request(app).get('/api/reports').set(bearer(accessToken));
+    const first = list.body.data[0] as Record<string, unknown>;
+    expect(first).not.toHaveProperty('csv');
+    const detail = await request(app)
+      .get(`/api/reports/${first.id as string}`)
+      .set(bearer(accessToken));
+    expect(detail.body.data).not.toHaveProperty('csv');
+  });
 });

@@ -4,11 +4,14 @@ import { createCsvStream, type CsvColumn, type CsvRow } from '../../lib/csv.js';
 import { AppError, reportNotFound, reportNotReady, reportTooLarge } from '../../lib/errors.js';
 import { clampPage } from '../../lib/pagination.js';
 import { prepareExport } from '../exports/exports.service.js';
-import { createReportNotification } from '../notifications/notifications.service.js';
+import {
+  createReportNotification,
+  deleteReportNotification,
+} from '../notifications/notifications.service.js';
 import { ReportModel, type ReportRecord, type ReportStatus } from './report.model.js';
 import type { CreateReportBody, ReportListQuery } from './reports.schemas.js';
 
-const MAX_REPORT_BYTES = 16 * 1024 * 1024;
+const MAX_REPORT_BYTES = 15 * 1024 * 1024;
 
 export type PublicReport = {
   id: string;
@@ -71,7 +74,7 @@ export const createReport = async (
     if (caught instanceof AppError && caught.code === 'REPORT_TOO_LARGE') throw caught;
     status = 'failed';
     csv = null;
-    error = caught instanceof Error ? caught.message : 'CSV generation failed';
+    error = 'CSV generation failed';
   }
 
   const report = await ReportModel.create({
@@ -88,7 +91,7 @@ export const createReport = async (
   });
 
   if (status === 'ready') {
-    await createReportNotification(String(report._id), report.filename, prepared.rowCount);
+    await createReportNotification(userId, String(report._id), report.filename, prepared.rowCount);
   }
   return toPublicReport(report.toObject());
 };
@@ -97,7 +100,7 @@ export const listReports = async (userId: string, query: ReportListQuery) => {
   const filter = { userId };
   const total = await ReportModel.countDocuments(filter);
   const window = clampPage(query.page, query.limit, total);
-  const rows = await ReportModel.find(filter)
+  const rows = await ReportModel.find(filter, { csv: 0 })
     .sort({ createdAt: -1 })
     .skip(window.skip)
     .limit(query.limit)
@@ -109,7 +112,7 @@ export const listReports = async (userId: string, query: ReportListQuery) => {
 };
 
 export const getReport = async (userId: string, id: string): Promise<PublicReport> => {
-  const report = await ReportModel.findOne({ _id: id, userId }).lean();
+  const report = await ReportModel.findOne({ _id: id, userId }, { csv: 0 }).lean();
   if (!report) throw reportNotFound(id);
   return toPublicReport(report);
 };
@@ -132,4 +135,5 @@ export const getReportForDownload = async (userId: string, id: string) => {
 export const deleteReport = async (userId: string, id: string): Promise<void> => {
   const result = await ReportModel.deleteOne({ _id: id, userId });
   if (result.deletedCount === 0) throw reportNotFound(id);
+  await deleteReportNotification(id);
 };

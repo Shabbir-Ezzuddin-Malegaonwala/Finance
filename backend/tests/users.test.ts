@@ -131,6 +131,21 @@ describe('users', () => {
     });
   });
 
+  it('rate limits repeated wrong current-password attempts per user', async () => {
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      await request(app)
+        .patch('/api/users/me/password')
+        .set(bearer(accessToken))
+        .send({ currentPassword: 'wrong-password', newPassword: 'Another@123' });
+    }
+    const limited = await request(app)
+      .patch('/api/users/me/password')
+      .set(bearer(accessToken))
+      .send({ currentPassword: 'wrong-password', newPassword: 'Another@123' });
+    expect(limited.status).toBe(429);
+    expect(limited.body.code).toBe('RATE_LIMITED');
+  });
+
   describe('preferences', () => {
     it('rejects an invalid enum value with VALIDATION_FAILED', async () => {
       const response = await request(app)

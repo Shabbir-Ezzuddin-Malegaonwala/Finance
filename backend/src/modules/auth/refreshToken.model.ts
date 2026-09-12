@@ -17,7 +17,7 @@ const refreshTokenSchema = new Schema<RefreshTokenRecord>(
   {
     jti: { type: String, required: true, unique: true },
     familyId: { type: String, required: true, index: true },
-    userId: { type: String, required: true },
+    userId: { type: String, required: true, index: true },
     revoked: { type: Boolean, required: true, default: false },
     expiresAt: { type: Date, required: true, expires: 0 },
     rotatedAt: { type: Date },
