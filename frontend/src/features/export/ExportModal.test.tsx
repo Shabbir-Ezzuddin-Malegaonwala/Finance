@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AlertChipsProvider } from '@/components/feedback/AlertChips';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { ExportModal } from '@/features/export/ExportModal';
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider';
@@ -25,14 +26,16 @@ function renderModal() {
       <AlertChipsProvider>
         <AuthProvider>
           <PreferencesProvider>
-            <ExportModal
-              open
-              onOpenChange={() => {}}
-              filters={DEFAULT_FILTERS}
-              filteredTotal={0}
-              grandTotal={0}
-              previewRows={[]}
-            />
+            <TooltipProvider>
+              <ExportModal
+                open
+                onOpenChange={() => {}}
+                filters={DEFAULT_FILTERS}
+                filteredTotal={0}
+                grandTotal={0}
+                previewRows={[]}
+              />
+            </TooltipProvider>
           </PreferencesProvider>
         </AuthProvider>
       </AlertChipsProvider>
@@ -87,7 +90,7 @@ describe('ExportModal', () => {
     expect(screen.getByRole('tab', { name: 'History' })).toBeInTheDocument();
     // DEFAULT_PREFERENCES.defaultExportPreset === 'finance-summary' → 4 columns
     expect(screen.getByText(/selected columns · drag to reorder \(4\/7\)/i)).toBeInTheDocument();
-    expect(screen.getByLabelText<HTMLInputElement>(/file name/i).value).toMatch(
+    expect(screen.getByLabelText<HTMLInputElement>(/^file name$/i).value).toMatch(
       /^finance-summary-\d{4}-\d{2}-\d{2}$/,
     );
   });

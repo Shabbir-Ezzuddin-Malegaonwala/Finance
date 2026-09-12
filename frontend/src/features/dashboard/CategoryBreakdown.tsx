@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { HelpHint } from '@/components/common/HelpHint';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DonutChart } from '@/features/analytics/Donut';
 import { usePreferences } from '@/features/preferences/usePreferences';
@@ -15,13 +16,20 @@ export function CategoryBreakdown({ breakdown }: { breakdown: Breakdown }) {
   return (
     <section
       data-testid="dashboard-breakdown"
+      data-tour="breakdown"
       aria-labelledby="dashboard-breakdown-title"
       className="animate-fade-up rounded-2xl bg-card p-6"
     >
       <div className="flex items-center justify-between">
-        <h2 id="dashboard-breakdown-title" className="text-lg font-semibold text-foreground">
-          Breakdown
-        </h2>
+        <div className="flex items-center gap-1.5">
+          <h2 id="dashboard-breakdown-title" className="text-lg font-semibold text-foreground">
+            Breakdown
+          </h2>
+          <HelpHint
+            label="Breakdown"
+            text="How the total splits: revenue vs expense, paid vs pending."
+          />
+        </div>
         <Link to="/analytics" className="text-sm font-medium text-primary hover:underline">
           See analytics
         </Link>

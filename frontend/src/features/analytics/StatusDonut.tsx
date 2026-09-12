@@ -10,6 +10,7 @@ export function StatusDonut({ data }: { data: BreakdownByStatus[] }) {
       subtitle="Paid vs pending, both categories"
       testId="analytics-status"
       emptyTitle="No status breakdown"
+      helpText="Share of the total."
       entries={[...data]
         .sort((a) => (a.status === 'Paid' ? -1 : 1))
         .map((row) => ({

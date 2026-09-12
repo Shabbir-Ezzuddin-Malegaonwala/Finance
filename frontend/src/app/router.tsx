@@ -6,6 +6,7 @@ import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { useAuth } from '@/features/auth/useAuth';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { HelpPage } from '@/features/help/HelpPage';
 import { MessagesPage } from '@/features/messages/MessagesPage';
 import { PersonalPage } from '@/features/personal/PersonalPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
@@ -86,6 +87,14 @@ export function AppRouter() {
             element={
               <RouteErrorBoundary>
                 <SettingsPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/help"
+            element={
+              <RouteErrorBoundary>
+                <HelpPage />
               </RouteErrorBoundary>
             }
           />

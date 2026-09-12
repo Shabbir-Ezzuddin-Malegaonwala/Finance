@@ -1,5 +1,6 @@
 import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TooltipProps } from 'recharts';
+import { HelpHint } from '@/components/common/HelpHint';
 import { ChartTooltip } from '@/components/charts/ChartTooltip';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePreferences } from '@/features/preferences/usePreferences';
@@ -65,9 +66,15 @@ export function PaidPendingCard({ summary }: { summary: Summary }) {
       className="animate-fade-up flex h-full flex-col rounded-2xl bg-card p-6"
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 id="wallet-paid-pending-title" className="text-lg font-semibold text-foreground">
-          Paid vs Pending
-        </h2>
+        <div className="flex items-center gap-1.5">
+          <h2 id="wallet-paid-pending-title" className="text-lg font-semibold text-foreground">
+            Paid vs Pending
+          </h2>
+          <HelpHint
+            label="Paid vs Pending"
+            text="Receivable = revenue not yet paid to you; Payable = expenses not yet paid out."
+          />
+        </div>
         <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-primary" aria-hidden="true" />

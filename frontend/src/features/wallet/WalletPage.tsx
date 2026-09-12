@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { HelpHint } from '@/components/common/HelpHint';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { useBreakdown, useSummary, useTrends } from '@/features/dashboard/useAnalytics';
@@ -71,9 +72,12 @@ export function WalletPage() {
       )}
 
       <section aria-labelledby="wallet-people-title">
-        <h2 id="wallet-people-title" className="mb-4 text-lg font-semibold text-foreground">
-          Wallets by person
-        </h2>
+        <div className="mb-4 flex items-center gap-1.5">
+          <h2 id="wallet-people-title" className="text-lg font-semibold text-foreground">
+            Wallets by person
+          </h2>
+          <HelpHint label="Wallets by person" text="Each person's revenue, expenses and net." />
+        </div>
         {breakdownQuery.isError ? (
           <ErrorState
             title="Couldn't load per-person wallets"

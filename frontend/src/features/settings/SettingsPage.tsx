@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Loader2, RotateCcw, Sparkles } from 'lucide-react';
+import { HelpHint } from '@/components/common/HelpHint';
 import { useAlertChips } from '@/components/feedback/AlertChips';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { Button } from '@/components/ui/button';
@@ -69,6 +70,7 @@ export function isSamePreferences(a: Preferences, b: Preferences): boolean {
 function PreferenceSelect<V extends string | number>({
   id,
   label,
+  help,
   hint,
   value,
   options,
@@ -76,6 +78,7 @@ function PreferenceSelect<V extends string | number>({
 }: {
   id: string;
   label: string;
+  help: string;
   hint?: string;
   value: V;
   options: Option<V>[];
@@ -84,7 +87,10 @@ function PreferenceSelect<V extends string | number>({
   const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
+      <div className="flex items-center gap-1.5">
+        <Label htmlFor={id}>{label}</Label>
+        <HelpHint label={label} text={help} />
+      </div>
       <Select
         value={String(value)}
         onValueChange={(next) => {
@@ -238,6 +244,7 @@ function SettingsForm({ saved }: { saved: Preferences }) {
           <PreferenceSelect
             id="pref-date-format"
             label="Date format"
+            help="How dates look everywhere."
             value={form.dateFormat}
             options={DATE_FORMAT_OPTIONS}
             onChange={(value) => setField('dateFormat', value)}
@@ -245,6 +252,7 @@ function SettingsForm({ saved }: { saved: Preferences }) {
           <PreferenceSelect
             id="pref-number-locale"
             label="Number locale"
+            help="How numbers are grouped — currency stays USD."
             hint="Currency stays USD; only grouping and decimals change."
             value={form.numberLocale}
             options={NUMBER_LOCALE_OPTIONS}
@@ -253,6 +261,7 @@ function SettingsForm({ saved }: { saved: Preferences }) {
           <PreferenceSelect
             id="pref-page-size"
             label="Rows per page"
+            help="How many rows a table shows."
             value={form.pageSize}
             options={PAGE_SIZE_OPTIONS}
             onChange={(value) => setField('pageSize', value)}
@@ -263,6 +272,7 @@ function SettingsForm({ saved }: { saved: Preferences }) {
           <PreferenceSelect
             id="pref-granularity"
             label="Trend granularity"
+            help="Which chart view opens first."
             value={form.defaultGranularity}
             options={GRANULARITY_OPTIONS}
             onChange={(value) => setField('defaultGranularity', value)}
@@ -270,6 +280,7 @@ function SettingsForm({ saved }: { saved: Preferences }) {
           <PreferenceSelect
             id="pref-export-preset"
             label="Export preset"
+            help="Which columns Export starts with."
             value={form.defaultExportPreset}
             options={EXPORT_PRESET_OPTIONS}
             onChange={(value) => setField('defaultExportPreset', value)}
@@ -280,6 +291,7 @@ function SettingsForm({ saved }: { saved: Preferences }) {
           <PreferenceSelect
             id="pref-email-digest"
             label="Email digest"
+            help="Summary emails — stored only, not sent in this version."
             value={form.emailDigest}
             options={EMAIL_DIGEST_OPTIONS}
             onChange={(value) => setField('emailDigest', value)}

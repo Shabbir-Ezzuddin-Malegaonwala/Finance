@@ -8,6 +8,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { TooltipProps } from 'recharts';
+import { HelpHint } from '@/components/common/HelpHint';
 import {
   Select,
   SelectContent,
@@ -49,9 +50,19 @@ export function OverviewChart({
   onGranularityChange: (granularity: TrendGranularity) => void;
 }) {
   return (
-    <div data-testid="overview-chart" className="animate-fade-up rounded-2xl bg-card p-6">
+    <div
+      data-testid="overview-chart"
+      data-tour="overview"
+      className="animate-fade-up rounded-2xl bg-card p-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-foreground">Overview</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-lg font-semibold text-foreground">Overview</h2>
+          <HelpHint
+            label="Overview"
+            text="Income and expenses over time. Hover for exact amounts."
+          />
+        </div>
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">
             <span className="inline-flex items-center gap-1.5">

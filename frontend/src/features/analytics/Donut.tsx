@@ -1,5 +1,6 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import type { TooltipProps } from 'recharts';
+import { HelpHint } from '@/components/common/HelpHint';
 import { ChartTooltip } from '@/components/charts/ChartTooltip';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -142,12 +143,14 @@ export function Donut({
   entries,
   testId,
   emptyTitle,
+  helpText,
 }: {
   title: string;
   subtitle: string;
   entries: DonutInput[];
   testId: string;
   emptyTitle: string;
+  helpText?: string;
 }) {
   const headingId = `${testId}-title`;
 
@@ -157,9 +160,12 @@ export function Donut({
       aria-labelledby={headingId}
       className="animate-fade-up rounded-2xl bg-card p-6"
     >
-      <h2 id={headingId} className="text-lg font-semibold text-foreground">
-        {title}
-      </h2>
+      <div className="flex items-center gap-1.5">
+        <h2 id={headingId} className="text-lg font-semibold text-foreground">
+          {title}
+        </h2>
+        {helpText ? <HelpHint label={title} text={helpText} /> : null}
+      </div>
       <p className="mt-0.5 text-xs text-muted-foreground">{subtitle}</p>
       <DonutChart entries={entries} legendLabel={`${title} legend`} emptyTitle={emptyTitle} />
     </section>

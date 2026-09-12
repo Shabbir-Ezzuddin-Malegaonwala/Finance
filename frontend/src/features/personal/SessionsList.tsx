@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Laptop, MonitorSmartphone, Smartphone } from 'lucide-react';
+import { HelpHint } from '@/components/common/HelpHint';
 import { useAlertChips } from '@/components/feedback/AlertChips';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -92,7 +93,13 @@ export function SessionsList() {
     <section data-testid="sessions-list" className="animate-fade-up rounded-2xl bg-card p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-lg font-semibold">Active sessions</h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="text-lg font-semibold">Active sessions</h2>
+            <HelpHint
+              label="Active sessions"
+              text="Every device signed in to your account. Revoke one to sign it out immediately."
+            />
+          </div>
           <p className="mt-1 text-sm text-muted-foreground">
             Devices currently signed in to your account.
           </p>

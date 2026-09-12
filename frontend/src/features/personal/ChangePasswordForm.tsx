@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { HelpHint } from '@/components/common/HelpHint';
 import { useAlertChips } from '@/components/feedback/AlertChips';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -75,7 +76,10 @@ export function ChangePasswordForm() {
 
   return (
     <section className="animate-fade-up rounded-2xl bg-card p-6">
-      <h2 className="text-lg font-semibold">Change password</h2>
+      <div className="flex items-center gap-1.5">
+        <h2 className="text-lg font-semibold">Change password</h2>
+        <HelpHint label="Change password" text="Other devices are signed out right away." />
+      </div>
       <p className="mt-1 text-sm text-muted-foreground">
         Other devices will be signed out after you change it.
       </p>

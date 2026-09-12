@@ -23,6 +23,17 @@ vi.stubGlobal(
     disconnect() {}
   },
 );
+// jsdom has no matchMedia; HelpHint and the tour use it for (hover: none) / reduced-motion checks.
+window.matchMedia ??= (query: string) => ({
+  matches: false,
+  media: query,
+  onchange: null,
+  addListener: () => {},
+  removeListener: () => {},
+  addEventListener: () => {},
+  removeEventListener: () => {},
+  dispatchEvent: () => false,
+});
 
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { HelpHint } from '@/components/common/HelpHint';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import {
   CategoryBreakdown,
@@ -17,6 +18,7 @@ import {
   useSummary,
   useTrends,
 } from '@/features/dashboard/useAnalytics';
+import { useAutoStartTour } from '@/features/onboarding/useAutoStartTour';
 import { usePreferences } from '@/features/preferences/usePreferences';
 import { FiltersBar } from '@/features/transactions/FiltersBar';
 import {
@@ -30,6 +32,7 @@ import { useTransactions } from '@/features/transactions/useTransactions';
 import type { TrendGranularity } from '@/types/api';
 
 export function DashboardPage() {
+  useAutoStartTour('dashboard');
   const { defaultGranularity, pageSize } = usePreferences();
   const [granularity, setGranularity] = useState<TrendGranularity>(defaultGranularity);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -98,12 +101,20 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <section className="animate-fade-up rounded-2xl bg-card p-6">
+      <section data-tour="transactions" className="animate-fade-up rounded-2xl bg-card p-6">
         <FiltersBar
           compact
           filters={filters}
           onFiltersChange={setFilters}
-          title={<h2 className="text-[28px] font-bold text-foreground">Transactions</h2>}
+          title={
+            <span className="flex items-center gap-2">
+              <h2 className="text-[28px] font-bold text-foreground">Transactions</h2>
+              <HelpHint
+                label="Transactions"
+                text="Every transaction. Search, filter by date, sort by clicking a column."
+              />
+            </span>
+          }
         />
         <div className="mt-6">
           <TransactionsTable

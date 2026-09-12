@@ -3,7 +3,9 @@ import { render } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import { AlertChipsProvider } from '@/components/feedback/AlertChips';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { AuthContext, type AuthContextValue } from '@/features/auth/AuthProvider';
+import { TourProvider } from '@/features/onboarding/TourProvider';
 import { PreferencesProvider } from '@/features/preferences/PreferencesProvider';
 import { analystUser } from '@/test/mocks/handlers';
 import type { User } from '@/types/api';
@@ -28,12 +30,14 @@ export function renderWithProviders(
       <AlertChipsProvider>
         <AuthContext.Provider value={auth}>
           <PreferencesProvider>
-            <MemoryRouter
-              initialEntries={[route]}
-              future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-            >
-              {ui}
-            </MemoryRouter>
+            <TooltipProvider>
+              <MemoryRouter
+                initialEntries={[route]}
+                future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+              >
+                <TourProvider>{ui}</TourProvider>
+              </MemoryRouter>
+            </TooltipProvider>
           </PreferencesProvider>
         </AuthContext.Provider>
       </AlertChipsProvider>

@@ -10,6 +10,7 @@ export function CategoryDonut({ data }: { data: BreakdownByCategory[] }) {
       subtitle="Revenue vs expenses, all statuses"
       testId="analytics-category"
       emptyTitle="No category breakdown"
+      helpText="Share of the total."
       entries={[...data]
         .sort((a) => (a.category === 'Revenue' ? -1 : 1))
         .map((row) => ({

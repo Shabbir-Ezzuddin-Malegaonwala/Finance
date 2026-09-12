@@ -1,4 +1,5 @@
 import { ArrowDownRight, ArrowUpRight, Wallet } from 'lucide-react';
+import { HelpHint } from '@/components/common/HelpHint';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePreferences } from '@/features/preferences/usePreferences';
 import { deltaPercent } from '@/lib/format';
@@ -29,9 +30,12 @@ export function WalletHero({ summary }: { summary: Summary }) {
           <Wallet className="h-6 w-6 text-primary" aria-hidden="true" />
         </div>
         <div>
-          <p id="wallet-hero-title" className="text-sm font-medium text-muted-foreground">
-            Balance
-          </p>
+          <div className="flex items-center gap-1">
+            <p id="wallet-hero-title" className="text-sm font-medium text-muted-foreground">
+              Balance
+            </p>
+            <HelpHint label="Balance" text="Received minus spent — paid transactions only." />
+          </div>
           <p
             data-testid="wallet-balance"
             className="mt-1 text-[36px] font-semibold leading-tight tabular-nums text-foreground"

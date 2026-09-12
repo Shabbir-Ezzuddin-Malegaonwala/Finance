@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { HelpHint } from '@/components/common/HelpHint';
 import { Button } from '@/components/ui/button';
 import { ExportModal } from '@/features/export/ExportModal';
+import { useAutoStartTour } from '@/features/onboarding/useAutoStartTour';
 import { usePreferences } from '@/features/preferences/usePreferences';
 import {
   DEFAULT_FILTERS,
@@ -15,6 +17,7 @@ import { TransactionsTable } from '@/features/transactions/TransactionsTable';
 import { useGrandTotal, useTransactions } from '@/features/transactions/useTransactions';
 
 export function TransactionsPage() {
+  useAutoStartTour('transactions');
   const { pageSize } = usePreferences();
   const [searchParams, setSearchParams] = useSearchParams();
   const [exportOpen, setExportOpen] = useState(false);
@@ -34,9 +37,22 @@ export function TransactionsPage() {
         <FiltersBar
           filters={filters}
           onFiltersChange={setFilters}
-          title={<h2 className="text-[28px] font-bold text-foreground">All transactions</h2>}
+          title={
+            <span className="flex items-center gap-2">
+              <h2 className="text-[28px] font-bold text-foreground">All transactions</h2>
+              <HelpHint
+                label="Transactions"
+                text="Every transaction. Search, filter by date, sort by clicking a column."
+              />
+            </span>
+          }
         />
-        <Button type="button" onClick={() => setExportOpen(true)} className="gap-2 rounded-full">
+        <Button
+          type="button"
+          data-tour="export"
+          onClick={() => setExportOpen(true)}
+          className="gap-2 rounded-full"
+        >
           <Download className="h-4 w-4" aria-hidden="true" />
           Export
         </Button>

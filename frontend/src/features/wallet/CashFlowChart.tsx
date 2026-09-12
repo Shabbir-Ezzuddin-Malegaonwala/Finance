@@ -10,6 +10,7 @@ import {
   YAxis,
 } from 'recharts';
 import type { TooltipProps } from 'recharts';
+import { HelpHint } from '@/components/common/HelpHint';
 import { ChartTooltip } from '@/components/charts/ChartTooltip';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -47,9 +48,15 @@ export function CashFlowChart({ data }: { data: TrendPoint[] }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 id="cash-flow-title" className="text-lg font-semibold text-foreground">
-            Net cash flow
-          </h2>
+          <div className="flex items-center gap-1.5">
+            <h2 id="cash-flow-title" className="text-lg font-semibold text-foreground">
+              Net cash flow
+            </h2>
+            <HelpHint
+              label="Net cash flow"
+              text="Each month: revenue minus expenses. Green above zero, yellow below."
+            />
+          </div>
           <p className="mt-0.5 text-xs text-muted-foreground">Revenue minus expenses, by month</p>
         </div>
         <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">

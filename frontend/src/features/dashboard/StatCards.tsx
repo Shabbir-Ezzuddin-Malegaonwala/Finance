@@ -8,6 +8,7 @@ import {
   CreditCard,
   Wallet,
 } from 'lucide-react';
+import { HelpHint } from '@/components/common/HelpHint';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePreferences } from '@/features/preferences/usePreferences';
 import { deltaPercent } from '@/lib/format';
@@ -16,13 +17,43 @@ import type { PeriodTotals, Summary } from '@/types/api';
 
 type StatKey = keyof PeriodTotals;
 
-type StatDefinition = { key: StatKey; label: string; icon: typeof Wallet; testId: string };
+type StatDefinition = {
+  key: StatKey;
+  label: string;
+  icon: typeof Wallet;
+  testId: string;
+  help: string;
+};
 
 const STAT_DEFINITIONS: StatDefinition[] = [
-  { key: 'balance', label: 'Balance', icon: Wallet, testId: 'stat-balance' },
-  { key: 'revenue', label: 'Revenue', icon: BadgeDollarSign, testId: 'stat-revenue' },
-  { key: 'expenses', label: 'Expenses', icon: CreditCard, testId: 'stat-expenses' },
-  { key: 'savings', label: 'Savings', icon: CircleDollarSign, testId: 'stat-savings' },
+  {
+    key: 'balance',
+    label: 'Balance',
+    icon: Wallet,
+    testId: 'stat-balance',
+    help: 'Money received minus money paid — only transactions marked Paid.',
+  },
+  {
+    key: 'revenue',
+    label: 'Revenue',
+    icon: BadgeDollarSign,
+    testId: 'stat-revenue',
+    help: 'Everything the company earned (paid and pending).',
+  },
+  {
+    key: 'expenses',
+    label: 'Expenses',
+    icon: CreditCard,
+    testId: 'stat-expenses',
+    help: 'Everything the company spent (paid and pending).',
+  },
+  {
+    key: 'savings',
+    label: 'Savings',
+    icon: CircleDollarSign,
+    testId: 'stat-savings',
+    help: 'Revenue minus expenses, including what is still pending.',
+  },
 ];
 
 function useAnimatedNumber(target: number) {
@@ -65,7 +96,10 @@ function StatCard({ definition, summary }: { definition: StatDefinition; summary
         <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
       </div>
       <div>
-        <p className="text-sm font-medium text-muted-foreground">{definition.label}</p>
+        <div className="flex items-center gap-1">
+          <p className="text-sm font-medium text-muted-foreground">{definition.label}</p>
+          <HelpHint label={definition.label} text={definition.help} />
+        </div>
         <p className="mt-1 text-[28px] font-semibold leading-tight tabular-nums text-foreground">
           {formatCurrency(animated)}
         </p>
@@ -101,7 +135,7 @@ export function StatCardsSkeleton() {
 
 export function StatCards({ summary }: { summary: Summary }) {
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+    <div data-tour="stat-cards" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
       {STAT_DEFINITIONS.map((definition) => (
         <StatCard key={definition.key} definition={definition} summary={summary} />
       ))}

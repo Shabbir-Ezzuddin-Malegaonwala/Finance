@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { HelpHint } from '@/components/common/HelpHint';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
 import { Button } from '@/components/ui/button';
@@ -53,10 +54,16 @@ export function AnalyticsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <FilterBar filters={filters} onFiltersChange={setFilters} />
-        <Button type="button" onClick={() => setExportOpen(true)} className="gap-2 rounded-full">
-          <Download className="h-4 w-4" aria-hidden="true" />
-          Export this view
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button type="button" onClick={() => setExportOpen(true)} className="gap-2 rounded-full">
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export this view
+          </Button>
+          <HelpHint
+            label="Export this view"
+            text="Creates a CSV report with exactly these filters."
+          />
+        </div>
       </div>
 
       {summaryQuery.isError ? (

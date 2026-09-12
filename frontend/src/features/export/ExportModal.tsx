@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
+import { HelpHint } from '@/components/common/HelpHint';
 import { useAlertChips } from '@/components/feedback/AlertChips';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -115,6 +116,13 @@ export function ExportModal({
               ))}
             </div>
 
+            <div className="flex items-center gap-1.5">
+              <p className="text-sm font-medium text-foreground">Columns</p>
+              <HelpHint
+                label="Columns"
+                text="Only the ticked columns go into the file; drag chips to set their order."
+              />
+            </div>
             <ColumnPicker
               selected={columns}
               onChange={(next) => {
@@ -127,7 +135,10 @@ export function ExportModal({
             ) : null}
 
             <div className="space-y-2">
-              <Label htmlFor="export-filename">File name</Label>
+              <div className="flex items-center gap-1.5">
+                <Label htmlFor="export-filename">File name</Label>
+                <HelpHint label="File name" text="Letters, numbers, - and _ only." />
+              </div>
               <Input
                 id="export-filename"
                 value={filename}
@@ -158,7 +169,14 @@ export function ExportModal({
             </div>
           </TabsContent>
 
-          <TabsContent value="history" className="mt-4">
+          <TabsContent value="history" className="mt-4 space-y-3">
+            <div className="flex items-center gap-1.5">
+              <p className="text-sm font-medium text-foreground">History</p>
+              <HelpHint
+                label="History"
+                text="Every report you generated; download again or delete."
+              />
+            </div>
             <ReportHistory />
           </TabsContent>
         </Tabs>

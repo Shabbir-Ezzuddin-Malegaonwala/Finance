@@ -1,5 +1,6 @@
 import { BellOff, CheckCheck } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { HelpHint } from '@/components/common/HelpHint';
 import { useAlertChips } from '@/components/feedback/AlertChips';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
@@ -165,7 +166,13 @@ export function MessagesPage() {
     <div className="animate-fade-up rounded-2xl bg-card p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-4">
-          <h2 className="text-[28px] font-bold text-foreground">Inbox</h2>
+          <div className="flex items-center gap-2">
+            <h2 className="text-[28px] font-bold text-foreground">Inbox</h2>
+            <HelpHint
+              label="Inbox"
+              text="Things worth a look: pending items, large amounts, monthly summaries, and finished reports."
+            />
+          </div>
           <FilterPills
             active={state.filter}
             unreadCount={unreadCount}

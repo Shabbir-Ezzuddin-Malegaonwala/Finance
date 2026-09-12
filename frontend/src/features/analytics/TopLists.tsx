@@ -1,6 +1,7 @@
 import { ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Avatar } from '@/components/common/Avatar';
+import { HelpHint } from '@/components/common/HelpHint';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { StatusChip } from '@/components/feedback/StatusChip';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -65,9 +66,15 @@ function TopList({
           />
         </div>
         <div>
-          <h2 id={headingId} className="text-lg font-semibold text-foreground">
-            {definition.title}
-          </h2>
+          <div className="flex items-center gap-1.5">
+            <h2 id={headingId} className="text-lg font-semibold text-foreground">
+              {definition.title}
+            </h2>
+            <HelpHint
+              label={definition.title}
+              text="The biggest single transactions in this view."
+            />
+          </div>
           <p className="text-xs text-muted-foreground">
             Top {transactions.length || 5} in this view
           </p>

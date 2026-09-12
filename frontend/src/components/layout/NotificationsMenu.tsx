@@ -44,6 +44,7 @@ export function NotificationsMenu() {
         <Button
           variant="ghost"
           size="icon"
+          data-tour="bell"
           aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
           className="relative rounded-full"
         >

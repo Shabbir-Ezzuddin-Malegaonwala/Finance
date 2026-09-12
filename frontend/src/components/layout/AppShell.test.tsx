@@ -15,7 +15,16 @@ function renderShell(initialEntry = '/') {
   return renderWithProviders(
     <Routes>
       <Route element={<AppShell />}>
-        {['/', '/transactions', '/wallet', '/analytics', '/personal', '/messages', '/settings'].map(
+        {[
+          '/',
+          '/transactions',
+          '/wallet',
+          '/analytics',
+          '/personal',
+          '/messages',
+          '/settings',
+          '/help',
+        ].map(
           (path) => (
             <Route key={path} path={path} element={<p>page {path}</p>} />
           ),
@@ -37,7 +46,7 @@ function unreadCountResponse(unreadCount: number) {
 }
 
 describe('AppShell', () => {
-  it('renders all seven sidebar links and marks the current route active', async () => {
+  it('renders all eight sidebar links and marks the current route active', async () => {
     renderShell('/wallet');
 
     const nav = within(screen.getByRole('navigation', { name: 'Main' }));
@@ -49,6 +58,7 @@ describe('AppShell', () => {
       ['nav-personal', '/personal'],
       ['nav-messages', '/messages'],
       ['nav-settings', '/settings'],
+      ['nav-help', '/help'],
     ] as const;
     links.forEach(([testId, href]) => expect(nav.getByTestId(testId)).toHaveAttribute('href', href));
     expect(nav.getByTestId('nav-wallet')).toHaveAttribute('aria-current', 'page');
@@ -123,13 +133,53 @@ describe('AppShell', () => {
     );
   });
 
-  it('opens the mobile drawer with the same seven links and closes it on navigation', async () => {
+  it('shows a one-line subtitle under the page title', () => {
+    renderShell('/');
+    expect(screen.getByText('Your money at a glance')).toBeInTheDocument();
+  });
+
+  it('opens the help menu with Replay tour, Help & FAQ and Keyboard shortcuts', async () => {
+    renderShell('/');
+
+    await user.click(screen.getByRole('button', { name: 'Help' }));
+    const menu = await screen.findByTestId('help-menu');
+    expect(within(menu).getByText('Replay tour')).toBeInTheDocument();
+    expect(within(menu).getByRole('menuitem', { name: 'Help & FAQ' })).toHaveAttribute(
+      'href',
+      '/help',
+    );
+    expect(within(menu).getByText('Keyboard shortcuts')).toBeInTheDocument();
+
+    await user.click(within(menu).getByRole('menuitem', { name: 'Help & FAQ' }));
+    expect(await screen.findByText('page /help')).toBeInTheDocument();
+  });
+
+  it('opens the keyboard shortcuts dialog from the help menu', async () => {
+    renderShell('/');
+
+    await user.click(screen.getByRole('button', { name: 'Help' }));
+    await user.click(await screen.findByText('Keyboard shortcuts'));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
+    expect(within(dialog).getByText('Focus search')).toBeInTheDocument();
+  });
+
+  it('replays the tour for the current page from the help menu', async () => {
+    renderShell('/');
+
+    await user.click(screen.getByRole('button', { name: 'Help' }));
+    await user.click(await screen.findByText('Replay tour'));
+
+    expect(await screen.findByTestId('tour-welcome')).toBeInTheDocument();
+  });
+
+  it('opens the mobile drawer with the same eight links and closes it on navigation', async () => {
     renderShell();
 
     await user.click(screen.getByRole('button', { name: 'Open menu' }));
 
     const drawer = await screen.findByRole('dialog', { name: 'Navigation' });
-    expect(within(drawer).getAllByRole('link')).toHaveLength(7);
+    expect(within(drawer).getAllByRole('link')).toHaveLength(8);
 
     await user.click(within(drawer).getByTestId('nav-settings'));
 

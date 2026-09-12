@@ -1,4 +1,5 @@
 import {
+  CircleHelp,
   CreditCard,
   LineChart,
   MessageSquare,
@@ -20,6 +21,7 @@ const NAV_ITEMS: { to: string; label: string; icon: LucideIcon; testId: string }
   { to: '/personal', label: 'Personal', icon: User, testId: 'nav-personal' },
   { to: '/messages', label: 'Message', icon: MessageSquare, testId: 'nav-messages' },
   { to: '/settings', label: 'Setting', icon: Settings, testId: 'nav-settings' },
+  { to: '/help', label: 'Help', icon: CircleHelp, testId: 'nav-help' },
 ];
 
 const ITEM_BASE =
@@ -49,7 +51,7 @@ function DashboardIcon({ active }: { active: boolean }) {
 
 export function Sidebar({ onNavigate, className }: SidebarProps) {
   return (
-    <aside className={cn('flex h-full w-64 flex-col bg-background', className)}>
+    <aside data-tour="sidebar" className={cn('flex h-full w-64 flex-col bg-background', className)}>
       <div className="px-8 pb-10 pt-8">
         <BrandMark />
       </div>

@@ -24,6 +24,8 @@ describe('App shell', () => {
 
   it('restores the session and renders the dashboard shell', async () => {
     window.localStorage.setItem('loopr.session', '1');
+    // Dashboard's first-run tour would otherwise auto-open and hide the shell from assistive tech.
+    window.localStorage.setItem('loopr.tour.usr_analyst.dashboard', '1');
     window.history.pushState({}, '', '/');
 
     render(<App />);

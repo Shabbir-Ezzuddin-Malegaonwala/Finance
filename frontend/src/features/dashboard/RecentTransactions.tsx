@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Avatar } from '@/components/common/Avatar';
+import { HelpHint } from '@/components/common/HelpHint';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePreferences } from '@/features/preferences/usePreferences';
@@ -13,9 +14,16 @@ export function RecentTransactionsSkeleton() {
 export function RecentTransactions({ transactions }: { transactions: Transaction[] }) {
   const { formatSignedAmount } = usePreferences();
   return (
-    <div data-testid="recent-transactions" className="animate-fade-up rounded-2xl bg-card p-6">
+    <div
+      data-testid="recent-transactions"
+      data-tour="recent"
+      className="animate-fade-up rounded-2xl bg-card p-6"
+    >
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-foreground">Recent Transaction</h2>
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-lg font-semibold text-foreground">Recent Transaction</h2>
+          <HelpHint label="Recent Transaction" text="The latest movements of money." />
+        </div>
         <Link to="/transactions" className="text-sm font-medium text-primary hover:underline">
           See all
         </Link>

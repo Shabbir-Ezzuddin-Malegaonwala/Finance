@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { LogOut, Menu, Search } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { BookOpen, CircleHelp, Keyboard, LogOut, Menu, RotateCcw, Search } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAlertChips } from '@/components/feedback/AlertChips';
 import { Avatar } from '@/components/common/Avatar';
 import { NotificationsMenu } from '@/components/layout/NotificationsMenu';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,20 +16,60 @@ import {
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useAuth } from '@/features/auth/useAuth';
+import { useTour } from '@/features/onboarding/TourProvider';
+import type { TourId } from '@/features/onboarding/tourConfig';
 
-export function Topbar({ title }: { title: string }) {
+const SHORTCUTS: { keys: string; description: string }[] = [
+  { keys: '/', description: 'Focus search' },
+  { keys: 'Esc', description: 'Clear search or close a dialog' },
+  { keys: '← →', description: 'Move between tour steps' },
+];
+
+function KeyboardShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle>Keyboard shortcuts</DialogTitle>
+        </DialogHeader>
+        <dl className="space-y-3 text-sm">
+          {SHORTCUTS.map((shortcut) => (
+            <div key={shortcut.keys} className="flex items-center justify-between gap-4">
+              <dt className="text-muted-foreground">{shortcut.description}</dt>
+              <dd>
+                <kbd className="rounded-md bg-surface px-2 py-1 font-mono text-xs">
+                  {shortcut.keys}
+                </kbd>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function Topbar({ title, subtitle }: { title: string; subtitle?: string }) {
   const { user, logout } = useAuth();
   const { pushApiErrorChip } = useAlertChips();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { startTour } = useTour();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const handleLogout = async () => {
     await logout().catch(pushApiErrorChip);
     navigate('/login', { replace: true });
   };
 
+  const replayTour = () => {
+    const tourId: TourId = location.pathname === '/transactions' ? 'transactions' : 'dashboard';
+    startTour(tourId);
+  };
+
   return (
-    <header className="flex h-20 items-center gap-4 bg-background px-4 md:px-8">
+    <header className="flex min-h-20 flex-wrap items-center gap-x-4 gap-y-2 bg-background px-4 py-3 md:px-8">
       <Button
         variant="ghost"
         size="icon"
@@ -46,7 +87,10 @@ export function Topbar({ title }: { title: string }) {
         </SheetContent>
       </Sheet>
 
-      <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
+        {subtitle ? <p className="text-xs text-muted-foreground md:text-sm">{subtitle}</p> : null}
+      </div>
 
       <div className="ml-auto flex items-center gap-3 md:gap-5">
         <form
@@ -70,6 +114,30 @@ export function Topbar({ title }: { title: string }) {
             aria-hidden="true"
           />
         </form>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Help" className="rounded-full">
+              <CircleHelp className="h-5 w-5" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52" data-testid="help-menu">
+            <DropdownMenuItem onSelect={replayTour}>
+              <RotateCcw />
+              Replay tour
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/help">
+                <BookOpen />
+                Help & FAQ
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => setShortcutsOpen(true)}>
+              <Keyboard />
+              Keyboard shortcuts
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
 
         <NotificationsMenu />
 
@@ -96,6 +164,8 @@ export function Topbar({ title }: { title: string }) {
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      <KeyboardShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
     </header>
   );
 }

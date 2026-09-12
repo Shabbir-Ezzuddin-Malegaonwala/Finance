@@ -7,6 +7,7 @@ import {
   Minus,
   Wallet,
 } from 'lucide-react';
+import { HelpHint } from '@/components/common/HelpHint';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePreferences } from '@/features/preferences/usePreferences';
 import { deltaPercent } from '@/lib/format';
@@ -22,6 +23,9 @@ type KpiDefinition = {
   /** Whether a rise in this figure is good news — colours the delta. */
   risingIsGood: boolean;
 };
+
+const KPI_HELP_TEXT =
+  'Same totals as the dashboard for the selected filters; the small arrow compares with the previous period of the same length.';
 
 const KPI_DEFINITIONS: KpiDefinition[] = [
   { key: 'balance', label: 'Balance', icon: Wallet, risingIsGood: true },
@@ -82,7 +86,10 @@ function KpiCard({ definition, summary }: { definition: KpiDefinition; summary: 
         <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
       </div>
       <div className="min-w-0">
-        <p className="text-sm font-medium text-muted-foreground">{definition.label}</p>
+        <div className="flex items-center gap-1">
+          <p className="text-sm font-medium text-muted-foreground">{definition.label}</p>
+          <HelpHint label={definition.label} text={KPI_HELP_TEXT} />
+        </div>
         <p
           data-testid="kpi-value"
           className="mt-1 whitespace-nowrap text-[clamp(18px,1.6vw,26px)] font-semibold leading-tight tabular-nums text-foreground"

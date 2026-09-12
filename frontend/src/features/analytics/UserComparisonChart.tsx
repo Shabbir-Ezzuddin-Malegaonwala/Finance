@@ -1,5 +1,6 @@
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { TooltipProps } from 'recharts';
+import { HelpHint } from '@/components/common/HelpHint';
 import { ChartTooltip } from '@/components/charts/ChartTooltip';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -40,9 +41,12 @@ export function UserComparisonChart({ data }: { data: BreakdownByUser[] }) {
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 id="analytics-users-title" className="text-lg font-semibold text-foreground">
-            By person
-          </h2>
+          <div className="flex items-center gap-1.5">
+            <h2 id="analytics-users-title" className="text-lg font-semibold text-foreground">
+              By person
+            </h2>
+            <HelpHint label="By person" text="Revenue vs expenses per person." />
+          </div>
           <p className="mt-0.5 text-xs text-muted-foreground">Revenue vs expenses per person</p>
         </div>
         <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground">

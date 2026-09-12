@@ -149,7 +149,7 @@ export function FiltersBar({
   }
 
   return (
-    <div className="space-y-4">
+    <div data-tour="filters" className="space-y-4">
       <div className="flex flex-wrap items-center gap-4">
         {title}
         <div className="relative">
