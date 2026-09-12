@@ -1,7 +1,7 @@
 # Loopr Finance API — Contract v1
 
 Base URL: `http://localhost:4000/api` (dev) · all responses `application/json` unless stated · all timestamps ISO-8601 UTC.
-Auth: `Authorization: Bearer <accessToken>` on every route except `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` (cookie only), `GET /health`.
+Auth: `Authorization: Bearer <accessToken>` on every route except `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` (cookie only), `GET /health`. The access token carries the session `familyId`, which is how "current session" is identified on routes outside `/api/auth` (the refresh cookie is path-scoped).
 
 ## Conventions
 
@@ -197,10 +197,10 @@ type Report = {
   createdAt: string; completedAt: string | null; error: string | null;
 }
 ```
-### `POST /reports`  body = same as `POST /exports/transactions` (`columns` 1..7 whitelist, `filters`, `filename`) → `201 { data: Report }` with `status: 'ready'` (generation is synchronous and stored; on failure the record is saved with `status: 'failed'` and the response is still `201` so the history shows it). Generating a report also creates a `report` notification ("Report <filename> is ready · N rows"). Stored CSV is capped at 16 MB (`REPORT_TOO_LARGE`, 413).
+### `POST /reports`  body = same as `POST /exports/transactions` (`columns` 1..7 whitelist, `filters`, `filename`) → `201 { data: Report }` with `status: 'ready'` (generation is synchronous and stored; an unexpected generation error is saved as `status: 'failed'` and still returns `201` so the history shows it). Generating a report also creates a `report` notification ("Report <filename> is ready · N rows"). A CSV over 16 MB is rejected up front with `REPORT_TOO_LARGE` (413) and nothing is stored.
 ### `GET /reports?page&limit(≤50)` → `200 { data: Report[], meta: { page, limit, total, totalPages } }` newest first (caller's reports only).
 ### `GET /reports/:id` → `200 { data: Report }` | `REPORT_NOT_FOUND` (404)
 ### `GET /reports/:id/download` → the stored CSV: `text/csv; charset=utf-8`, `Content-Disposition: attachment; filename="<filename>"`, `X-Row-Count`; `REPORT_NOT_READY` (409) unless `status = ready`.
 ### `DELETE /reports/:id` → `204`.
-Notification type union becomes `'pending' | 'large' | 'summary' | 'report'`; report notifications carry `reportId`.
+Notification type union becomes `'pending' | 'large' | 'summary' | 'report'`; every notification row carries `reportId` (`null` unless type is `report`).
 Indexes: `reports { userId: 1, createdAt: -1 }`.
