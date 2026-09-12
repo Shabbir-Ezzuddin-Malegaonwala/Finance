@@ -62,6 +62,35 @@ describe('api refresh-on-expiry', () => {
   });
 });
 
+describe('api refresh resilience', () => {
+  it('keeps the session when the refresh call fails on the network', async () => {
+    server.use(
+      http.get('/api/transactions', () =>
+        apiError({ code: 'AUTH_TOKEN_EXPIRED', message: 'expired' }, 401),
+      ),
+      http.post('/api/auth/refresh', () => HttpResponse.error()),
+    );
+    setAccessToken('stale');
+
+    await expect(get('/transactions')).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    expect(getAccessToken()).toBe('stale');
+  });
+
+  it('reports a deliberate abort as REQUEST_ABORTED, not a network error', async () => {
+    server.use(
+      http.get('/api/transactions', async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return HttpResponse.json({ data: [] });
+      }),
+    );
+    const controller = new AbortController();
+    const pending = get('/transactions', undefined, { signal: controller.signal });
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({ code: 'REQUEST_ABORTED' });
+  });
+});
+
 describe('api error mapping', () => {
   it('parses a non-2xx body into a typed ApiError', async () => {
     server.use(

@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { RouteErrorBoundary } from '@/components/feedback/RouteErrorBoundary';
 import { AppShell } from '@/components/layout/AppShell';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { useAuth } from '@/features/auth/useAuth';
@@ -27,8 +28,22 @@ export function AppRouter() {
       <Route path="/login" element={<LoginPage />} />
       <Route element={<ProtectedRoute />}>
         <Route element={<AppShell />}>
-          <Route index element={<DashboardPage />} />
-          <Route path="/transactions" element={<TransactionsPage />} />
+          <Route
+            index
+            element={
+              <RouteErrorBoundary>
+                <DashboardPage />
+              </RouteErrorBoundary>
+            }
+          />
+          <Route
+            path="/transactions"
+            element={
+              <RouteErrorBoundary>
+                <TransactionsPage />
+              </RouteErrorBoundary>
+            }
+          />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -68,7 +68,10 @@ async function sendWithBearer(spec: RequestSpec): Promise<Response> {
       body: spec.body === undefined ? undefined : JSON.stringify(spec.body),
       signal: spec.signal,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      throw new ApiError({ code: 'REQUEST_ABORTED', message: 'Request cancelled' });
+    }
     throw new ApiError({ code: 'NETWORK_ERROR', message: "Can't reach the server" });
   }
 }
@@ -87,13 +90,12 @@ async function toApiError(response: Response): Promise<ApiError> {
 let refreshInFlight: Promise<AuthSession> | null = null;
 
 async function requestRefresh(): Promise<AuthSession> {
-  const response = await sendWithBearer({ method: 'POST', path: '/auth/refresh' }).catch(
-    () => null,
-  );
-  if (!response?.ok) {
+  const response = await sendWithBearer({ method: 'POST', path: '/auth/refresh' });
+  if (response.status === 401) {
     setAccessToken(null);
     throw new ApiError({ code: 'AUTH_REFRESH_INVALID', message: 'Session expired' });
   }
+  if (!response.ok) throw await toApiError(response);
   const { data: session } = (await response.json()) as ApiEnvelope<AuthSession>;
   setAccessToken(session.accessToken);
   return session;

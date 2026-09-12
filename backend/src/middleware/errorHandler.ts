@@ -16,6 +16,13 @@ export const asyncHandler =
     route(req as Request<Params, unknown, Body, Query>, res).catch(next);
   };
 
+const isDbOutage = (error: unknown) =>
+  error instanceof mongoose.Error.MongooseServerSelectionError ||
+  error instanceof mongoose.mongo.MongoServerSelectionError ||
+  error instanceof mongoose.mongo.MongoNetworkError ||
+  error instanceof mongoose.mongo.MongoTopologyClosedError ||
+  (error instanceof mongoose.Error && /buffering timed out|not connected/i.test(error.message));
+
 const toAppError = (error: unknown): AppError => {
   if (error instanceof AppError) return error;
   if (error instanceof ZodError) {
@@ -26,13 +33,10 @@ const toAppError = (error: unknown): AppError => {
   if (error instanceof SyntaxError && 'type' in error && error.type === 'entity.parse.failed') {
     return validationFailed([{ path: 'body', message: 'Malformed JSON body' }]);
   }
-  if (
-    error instanceof mongoose.Error.CastError ||
-    error instanceof mongoose.Error.MongooseServerSelectionError ||
-    error instanceof mongoose.mongo.MongoServerSelectionError
-  ) {
-    return dbUnavailable();
+  if (error instanceof mongoose.Error.CastError) {
+    return validationFailed([{ path: error.path, message: `Invalid value for ${error.path}` }]);
   }
+  if (isDbOutage(error)) return dbUnavailable();
   return internalError();
 };
 

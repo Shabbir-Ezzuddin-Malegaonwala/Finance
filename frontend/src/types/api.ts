@@ -84,6 +84,7 @@ export type ApiErrorCode =
   | 'DB_UNAVAILABLE'
   | 'INTERNAL_ERROR'
   | 'NETWORK_ERROR'
+  | 'REQUEST_ABORTED'
   | 'DOWNLOAD_FAILED';
 
 export type ValidationIssue = { path: string; message: string };

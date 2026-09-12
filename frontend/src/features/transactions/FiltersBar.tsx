@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { endOfMonth, endOfYear, format, startOfMonth, startOfYear, subDays } from 'date-fns';
+import { parseIsoDay, toIsoDay } from '@/lib/format';
 import { CalendarDays, Search, X } from 'lucide-react';
 import type { DateRange } from 'react-day-picker';
 import { Avatar } from '@/components/common/Avatar';
@@ -13,29 +14,37 @@ import { useDebouncedValue } from '@/features/transactions/useDebouncedValue';
 import { useTransactionUsers } from '@/features/transactions/useTransactions';
 
 const DATE_PRESETS: { label: string; range: () => DateRange }[] = [
-  { label: 'This month', range: () => ({ from: startOfMonth(new Date()), to: endOfMonth(new Date()) }) },
+  {
+    label: 'This month',
+    range: () => ({ from: startOfMonth(new Date()), to: endOfMonth(new Date()) }),
+  },
   { label: 'Last 30 days', range: () => ({ from: subDays(new Date(), 30), to: new Date() }) },
-  { label: 'This year', range: () => ({ from: startOfYear(new Date()), to: endOfYear(new Date()) }) },
+  {
+    label: 'This year',
+    range: () => ({ from: startOfYear(new Date()), to: endOfYear(new Date()) }),
+  },
 ];
 
-function toIsoDay(date: Date) {
-  return format(date, 'yyyy-MM-dd');
-}
+function DateRangeFilter({
+  filters,
+  onChange,
+}: {
+  filters: Filters;
+  onChange: (next: Partial<Filters>) => void;
+}) {
+  const from = filters.dateFrom ? parseIsoDay(filters.dateFrom) : null;
+  const to = filters.dateTo ? parseIsoDay(filters.dateTo) : null;
+  const range: DateRange | undefined = from ? { from, to: to ?? undefined } : undefined;
 
-function DateRangeFilter({ filters, onChange }: { filters: Filters; onChange: (next: Partial<Filters>) => void }) {
-  const range: DateRange | undefined = filters.dateFrom
-    ? { from: new Date(filters.dateFrom), to: filters.dateTo ? new Date(filters.dateTo) : undefined }
-    : undefined;
-
-  const label =
-    filters.dateFrom && filters.dateTo
-      ? `${format(new Date(filters.dateFrom), 'd MMM')} – ${format(new Date(filters.dateTo), 'd MMM')}`
-      : 'Date range';
+  const label = from && to ? `${format(from, 'd MMM')} – ${format(to, 'd MMM')}` : 'Date range';
 
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="h-11 gap-2 rounded-full border-transparent bg-surface px-4 font-normal text-muted-foreground">
+        <Button
+          variant="outline"
+          className="h-11 gap-2 rounded-full border-transparent bg-surface px-4 font-normal text-muted-foreground"
+        >
           <CalendarDays className="h-4 w-4" aria-hidden="true" />
           {label}
         </Button>
@@ -59,7 +68,12 @@ function DateRangeFilter({ filters, onChange }: { filters: Filters; onChange: (n
               {preset.label}
             </Button>
           ))}
-          <Button type="button" variant="ghost" size="sm" onClick={() => onChange({ dateFrom: null, dateTo: null })}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => onChange({ dateFrom: null, dateTo: null })}
+          >
             All
           </Button>
         </div>
@@ -164,7 +178,9 @@ export function FiltersBar({
             placeholder="Min $"
             value={filters.amountMin ?? ''}
             onChange={(event) =>
-              applyChange({ amountMin: event.target.value === '' ? null : Number(event.target.value) })
+              applyChange({
+                amountMin: event.target.value === '' ? null : Number(event.target.value),
+              })
             }
             className="h-10 w-24 rounded-full border-transparent bg-surface"
           />
@@ -176,7 +192,9 @@ export function FiltersBar({
             placeholder="Max $"
             value={filters.amountMax ?? ''}
             onChange={(event) =>
-              applyChange({ amountMax: event.target.value === '' ? null : Number(event.target.value) })
+              applyChange({
+                amountMax: event.target.value === '' ? null : Number(event.target.value),
+              })
             }
             className="h-10 w-24 rounded-full border-transparent bg-surface"
           />
@@ -207,7 +225,10 @@ export function FiltersBar({
         <MultiSelectFilter
           label="User"
           testId="filter-user"
-          options={(usersQuery.data ?? []).map((user) => ({ value: user.userId, label: user.name }))}
+          options={(usersQuery.data ?? []).map((user) => ({
+            value: user.userId,
+            label: user.name,
+          }))}
           selected={filters.userId}
           onChange={(values) => applyChange({ userId: values })}
           renderOption={(option) => {

@@ -16,6 +16,7 @@ const CHIP_TEXT_BY_CODE: Record<
   EXPORT_NO_COLUMNS: 'Pick at least one column to export',
   DB_UNAVAILABLE: 'Service temporarily unavailable',
   NETWORK_ERROR: "Can't reach the server",
+  REQUEST_ABORTED: 'Request cancelled',
   DOWNLOAD_FAILED: 'Download failed, try again',
 };
 

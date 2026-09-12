@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FILTERS, filtersToSearchParams, parseFilters, toApiQuery, toExportFilters } from '@/features/transactions/filters';
+import {
+  DEFAULT_FILTERS,
+  filtersToSearchParams,
+  parseFilters,
+  toApiQuery,
+  toExportFilters,
+} from '@/features/transactions/filters';
 import type { TransactionCategory } from '@/types/api';
 
 describe('parseFilters / filtersToSearchParams round trip', () => {
   it('parses an empty URL into the defaults', () => {
     expect(parseFilters(new URLSearchParams())).toEqual(DEFAULT_FILTERS);
+  });
+
+  it('drops malformed dates from a shared URL instead of crashing', () => {
+    const filters = parseFilters(new URLSearchParams('dateFrom=foo&dateTo=2024-13-45'));
+    expect(filters.dateFrom).toBeNull();
+    expect(filters.dateTo).toBeNull();
+    expect(parseFilters(new URLSearchParams('dateFrom=2024-03-01')).dateFrom).toBe('2024-03-01');
   });
 
   it('drops default values when serializing to a URL', () => {
@@ -67,7 +80,11 @@ describe('toApiQuery', () => {
 
 describe('toExportFilters', () => {
   it('mirrors toApiQuery but excludes page and limit', () => {
-    const filters = { ...DEFAULT_FILTERS, category: ['Revenue'] as TransactionCategory[], amountMin: 10 };
+    const filters = {
+      ...DEFAULT_FILTERS,
+      category: ['Revenue'] as TransactionCategory[],
+      amountMin: 10,
+    };
     const exportFilters = toExportFilters(filters);
     expect(exportFilters).toEqual({
       q: undefined,

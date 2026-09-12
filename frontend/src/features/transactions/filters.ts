@@ -1,5 +1,12 @@
+import { parseIsoDay } from '@/lib/format';
 import type { QueryParams } from '@/lib/api';
-import type { ExportFilters, SortOrder, TransactionCategory, TransactionSortField, TransactionStatus } from '@/types/api';
+import type {
+  ExportFilters,
+  SortOrder,
+  TransactionCategory,
+  TransactionSortField,
+  TransactionStatus,
+} from '@/types/api';
 
 export type Filters = {
   q: string;
@@ -31,13 +38,26 @@ export const DEFAULT_FILTERS: Filters = {
   limit: 10,
 };
 
-const SORT_FIELDS: TransactionSortField[] = ['date', 'amount', 'category', 'status', 'userId', 'id'];
+const SORT_FIELDS: TransactionSortField[] = [
+  'date',
+  'amount',
+  'category',
+  'status',
+  'userId',
+  'id',
+];
 const CATEGORIES: TransactionCategory[] = ['Revenue', 'Expense'];
 const STATUSES: TransactionStatus[] = ['Paid', 'Pending'];
 
 function parseList<T extends string>(value: string | null, allowed: readonly T[]): T[] {
   if (!value) return [];
-  return value.split(',').filter((entry): entry is T => (allowed as readonly string[]).includes(entry));
+  return value
+    .split(',')
+    .filter((entry): entry is T => (allowed as readonly string[]).includes(entry));
+}
+
+function parseIsoDayParam(value: string | null): string | null {
+  return value && parseIsoDay(value) ? value : null;
 }
 
 function parseNumber(value: string | null): number | null {
@@ -54,14 +74,17 @@ export function parseFilters(searchParams: URLSearchParams): Filters {
 
   return {
     q: searchParams.get('q') ?? DEFAULT_FILTERS.q,
-    dateFrom: searchParams.get('dateFrom'),
-    dateTo: searchParams.get('dateTo'),
+    dateFrom: parseIsoDayParam(searchParams.get('dateFrom')),
+    dateTo: parseIsoDayParam(searchParams.get('dateTo')),
     amountMin: parseNumber(searchParams.get('amountMin')),
     amountMax: parseNumber(searchParams.get('amountMax')),
     category: parseList(searchParams.get('category'), CATEGORIES),
     status: parseList(searchParams.get('status'), STATUSES),
     userId: searchParams.get('userId')?.split(',').filter(Boolean) ?? [],
-    sort: sort && SORT_FIELDS.includes(sort as TransactionSortField) ? (sort as TransactionSortField) : DEFAULT_FILTERS.sort,
+    sort:
+      sort && SORT_FIELDS.includes(sort as TransactionSortField)
+        ? (sort as TransactionSortField)
+        : DEFAULT_FILTERS.sort,
     order: order === 'asc' || order === 'desc' ? order : DEFAULT_FILTERS.order,
     page: page && page >= 1 ? page : DEFAULT_FILTERS.page,
     limit: limit && limit >= 1 ? limit : DEFAULT_FILTERS.limit,

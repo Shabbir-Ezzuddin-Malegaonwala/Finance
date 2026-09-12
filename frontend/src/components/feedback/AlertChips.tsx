@@ -74,6 +74,7 @@ export function AlertChipsProvider({ children }: { children: React.ReactNode }) 
 
   const pushApiErrorChip = useCallback(
     (error: unknown) => {
+      if (error instanceof ApiError && error.code === 'REQUEST_ABORTED') return;
       pushChip(error instanceof ApiError ? getErrorChipText(error) : GENERIC_ERROR_TEXT, 'error');
     },
     [pushChip],
