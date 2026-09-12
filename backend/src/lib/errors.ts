@@ -9,6 +9,12 @@ export type ErrorCode =
   | 'TRANSACTION_NOT_FOUND'
   | 'ROUTE_NOT_FOUND'
   | 'EXPORT_NO_COLUMNS'
+  | 'PASSWORD_INCORRECT'
+  | 'SESSION_NOT_FOUND'
+  | 'NOTIFICATION_NOT_FOUND'
+  | 'REPORT_NOT_FOUND'
+  | 'REPORT_NOT_READY'
+  | 'REPORT_TOO_LARGE'
   | 'DB_UNAVAILABLE'
   | 'INTERNAL_ERROR';
 
@@ -54,6 +60,23 @@ export const routeNotFound = (path: string) =>
 
 export const exportNoColumns = () =>
   new AppError('EXPORT_NO_COLUMNS', 'At least one column must be selected', 400);
+
+export const passwordIncorrect = () =>
+  new AppError('PASSWORD_INCORRECT', 'Current password is incorrect', 400);
+
+export const sessionNotFound = () => new AppError('SESSION_NOT_FOUND', 'Session not found', 404);
+
+export const notificationNotFound = (id: string) =>
+  new AppError('NOTIFICATION_NOT_FOUND', `Notification ${id} not found`, 404, { id });
+
+export const reportNotFound = (id: string) =>
+  new AppError('REPORT_NOT_FOUND', `Report ${id} not found`, 404, { id });
+
+export const reportNotReady = () =>
+  new AppError('REPORT_NOT_READY', 'Report is not ready for download', 409);
+
+export const reportTooLarge = () =>
+  new AppError('REPORT_TOO_LARGE', 'Report exceeds the maximum stored size', 413);
 
 export const dbUnavailable = () =>
   new AppError('DB_UNAVAILABLE', 'Service temporarily unavailable', 503);

@@ -4,8 +4,16 @@ import { env } from '../../config/env.js';
 import { rateLimited } from '../../lib/errors.js';
 import { authenticate } from '../../middleware/authenticate.js';
 import { validate } from '../../middleware/validate.js';
-import { loginHandler, logoutHandler, meHandler, refreshHandler } from './auth.controller.js';
-import { loginBodySchema } from './auth.schemas.js';
+import {
+  listSessionsHandler,
+  loginHandler,
+  logoutHandler,
+  meHandler,
+  refreshHandler,
+  revokeOtherSessionsHandler,
+  revokeSessionHandler,
+} from './auth.controller.js';
+import { loginBodySchema, sessionIdParamsSchema } from './auth.schemas.js';
 
 export const authRateLimitStores = {
   login: new MemoryStore(),
@@ -61,3 +69,11 @@ authRouter.post(
 authRouter.post('/refresh', refreshRateLimiter, refreshHandler);
 authRouter.post('/logout', logoutHandler);
 authRouter.get('/me', authenticate, meHandler);
+authRouter.get('/sessions', authenticate, listSessionsHandler);
+authRouter.delete(
+  '/sessions/:familyId',
+  authenticate,
+  validate('params', sessionIdParamsSchema),
+  revokeSessionHandler,
+);
+authRouter.delete('/sessions', authenticate, revokeOtherSessionsHandler);

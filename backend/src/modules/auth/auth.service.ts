@@ -5,11 +5,18 @@ import { env } from '../../config/env.js';
 import {
   invalidCredentials,
   refreshInvalid,
+  sessionNotFound,
   tokenExpired,
   tokenInvalid,
 } from '../../lib/errors.js';
-import { RefreshTokenModel } from './refreshToken.model.js';
-import { UserModel, type UserRecord, type UserRole } from './user.model.js';
+import { RefreshTokenModel, type RefreshTokenRecord } from './refreshToken.model.js';
+import {
+  UserModel,
+  type Preferences,
+  type UserRecord,
+  type UserRole,
+  DEFAULT_PREFERENCES,
+} from './user.model.js';
 
 export type PublicUser = {
   id: string;
@@ -17,6 +24,20 @@ export type PublicUser = {
   name: string;
   avatarUrl: string;
   role: UserRole;
+  preferences: Preferences;
+  createdAt: Date;
+};
+
+export type LoginMeta = { userAgent: string | null; ip: string | null };
+
+export type Session = {
+  familyId: string;
+  createdAt: Date;
+  lastUsedAt: Date;
+  expiresAt: Date;
+  userAgent: string | null;
+  ip: string | null;
+  current: boolean;
 };
 
 type AccessTokenPayload = { sub: string; role: UserRole };
@@ -36,12 +57,14 @@ const DAY_SECONDS = 86_400;
 const REFRESH_REUSE_GRACE_MS = 10_000;
 const UNKNOWN_USER_HASH = bcrypt.hashSync('unknown-user-timing-pad', 12);
 
-const toPublicUser = (user: UserRecord): PublicUser => ({
+export const toPublicUser = (user: UserRecord): PublicUser => ({
   id: user.userId,
   email: user.email,
   name: user.name,
   avatarUrl: user.avatarUrl,
   role: user.role,
+  preferences: { ...DEFAULT_PREFERENCES, ...user.preferences },
+  createdAt: user.createdAt,
 });
 
 const signSession = (
@@ -74,6 +97,7 @@ const issueSession = async (
   user: UserRecord,
   familyId: string,
   jti: string = randomUUID(),
+  meta?: LoginMeta,
 ): Promise<AuthSession> => {
   const refreshExpiresAt = new Date(Date.now() + env.REFRESH_TOKEN_TTL_DAYS * DAY_SECONDS * 1000);
   await RefreshTokenModel.create({
@@ -82,6 +106,8 @@ const issueSession = async (
     userId: user.userId,
     revoked: false,
     expiresAt: refreshExpiresAt,
+    userAgent: meta?.userAgent ?? null,
+    ip: meta?.ip ?? null,
   });
   return signSession(user, familyId, jti, refreshExpiresAt);
 };
@@ -104,7 +130,8 @@ const reuseWithinGrace = async (payload: RefreshTokenPayload): Promise<AuthSessi
   return signSession(user, currentToken.familyId, currentToken.jti, currentToken.expiresAt);
 };
 
-const parseRefreshToken = (token: string): RefreshTokenPayload | null => {
+export const parseRefreshToken = (token: string | undefined): RefreshTokenPayload | null => {
+  if (!token) return null;
   try {
     return jwt.verify(token, env.JWT_REFRESH_SECRET, {
       algorithms: ['HS256'],
@@ -127,15 +154,19 @@ export const verifyAccessToken = (token: string): AccessTokenPayload => {
   }
 };
 
-export const login = async (email: string, password: string): Promise<AuthSession> => {
+export const login = async (
+  email: string,
+  password: string,
+  meta: LoginMeta,
+): Promise<AuthSession> => {
   const user = await UserModel.findOne({ email }).lean();
   const passwordMatches = await bcrypt.compare(password, user?.passwordHash ?? UNKNOWN_USER_HASH);
   if (!user?.passwordHash || !passwordMatches) throw invalidCredentials();
-  return issueSession(user, randomUUID());
+  return issueSession(user, randomUUID(), undefined, meta);
 };
 
 export const refreshSession = async (refreshToken: string | undefined): Promise<AuthSession> => {
-  const payload = refreshToken ? parseRefreshToken(refreshToken) : null;
+  const payload = parseRefreshToken(refreshToken);
   if (!payload) throw refreshInvalid();
 
   const activeToken = await RefreshTokenModel.findOne({ jti: payload.jti, revoked: false }).lean();
@@ -159,7 +190,7 @@ export const refreshSession = async (refreshToken: string | undefined): Promise<
 };
 
 export const revokeSession = async (refreshToken: string | undefined) => {
-  const payload = refreshToken ? parseRefreshToken(refreshToken) : null;
+  const payload = parseRefreshToken(refreshToken);
   if (!payload) return;
   await revokeFamily(payload.familyId);
 };
@@ -169,3 +200,59 @@ export const getCurrentUser = async (userId: string): Promise<PublicUser> => {
   if (!user) throw tokenInvalid();
   return toPublicUser(user);
 };
+
+const familyLastUsedAt = (tokens: RefreshTokenRecord[], firstCreatedAt: Date) =>
+  tokens.reduce((latest, token) => {
+    const at = token.rotatedAt ?? token.createdAt;
+    return at > latest ? at : latest;
+  }, firstCreatedAt);
+
+export const listSessions = async (
+  userId: string,
+  currentFamilyId: string | undefined,
+): Promise<Session[]> => {
+  const activeTokens = await RefreshTokenModel.find({
+    userId,
+    revoked: false,
+    expiresAt: { $gt: new Date() },
+  }).lean();
+  const familyIds = activeTokens.map((token) => token.familyId);
+  const familyTokens = await RefreshTokenModel.find({ userId, familyId: { $in: familyIds } })
+    .sort({ createdAt: 1 })
+    .lean();
+  const tokensByFamily = new Map<string, RefreshTokenRecord[]>();
+  for (const token of familyTokens) {
+    const list = tokensByFamily.get(token.familyId) ?? [];
+    list.push(token);
+    tokensByFamily.set(token.familyId, list);
+  }
+  return activeTokens
+    .map((active) => {
+      const family = tokensByFamily.get(active.familyId) ?? [active];
+      const first = family[0]!;
+      return {
+        familyId: active.familyId,
+        createdAt: first.createdAt,
+        lastUsedAt: familyLastUsedAt(family, first.createdAt),
+        expiresAt: active.expiresAt,
+        userAgent: first.userAgent,
+        ip: first.ip,
+        current: active.familyId === currentFamilyId,
+      };
+    })
+    .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
+};
+
+export const revokeFamilyForUser = async (userId: string, familyId: string) => {
+  const result = await RefreshTokenModel.updateMany(
+    { userId, familyId, revoked: false },
+    { revoked: true },
+  );
+  if (result.matchedCount === 0) throw sessionNotFound();
+};
+
+export const revokeOtherFamilies = (userId: string, currentFamilyId: string | undefined) =>
+  RefreshTokenModel.updateMany(
+    { userId, familyId: { $ne: currentFamilyId }, revoked: false },
+    { revoked: true },
+  );

@@ -6,3 +6,7 @@ export const loginBodySchema = z.object({
 });
 
 export type LoginBody = z.infer<typeof loginBodySchema>;
+
+export const sessionIdParamsSchema = z.object({ familyId: z.string().min(1) });
+
+export type SessionIdParams = z.infer<typeof sessionIdParamsSchema>;

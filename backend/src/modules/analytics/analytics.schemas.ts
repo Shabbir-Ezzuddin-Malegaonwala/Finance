@@ -13,3 +13,9 @@ export const trendsQuerySchema = z
   .superRefine(validateFilterRanges);
 
 export type TrendsQuery = z.infer<typeof trendsQuerySchema>;
+
+export const topQuerySchema = z
+  .object({ ...transactionFilterShape, limit: z.coerce.number().int().min(1).max(10).default(5) })
+  .superRefine(validateFilterRanges);
+
+export type TopQuery = z.infer<typeof topQuerySchema>;

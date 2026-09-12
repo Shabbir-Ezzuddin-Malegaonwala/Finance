@@ -5,7 +5,10 @@ import { asyncHandler } from './middleware/errorHandler.js';
 import { analyticsRouter } from './modules/analytics/analytics.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { exportsRouter } from './modules/exports/exports.routes.js';
+import { notificationsRouter } from './modules/notifications/notifications.routes.js';
+import { reportsRouter } from './modules/reports/reports.routes.js';
 import { transactionsRouter } from './modules/transactions/transactions.routes.js';
+import { usersRouter } from './modules/users/users.routes.js';
 
 export const apiRouter = Router();
 
@@ -24,3 +27,6 @@ apiRouter.use(authenticate);
 apiRouter.use('/transactions', transactionsRouter);
 apiRouter.use('/analytics', analyticsRouter);
 apiRouter.use('/exports', exportsRouter);
+apiRouter.use('/users', usersRouter);
+apiRouter.use('/notifications', notificationsRouter);
+apiRouter.use('/reports', reportsRouter);

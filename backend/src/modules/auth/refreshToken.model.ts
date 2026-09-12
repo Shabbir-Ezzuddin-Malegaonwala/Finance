@@ -8,6 +8,9 @@ export type RefreshTokenRecord = {
   expiresAt: Date;
   rotatedAt?: Date;
   replacedByJti?: string;
+  userAgent: string | null;
+  ip: string | null;
+  createdAt: Date;
 };
 
 const refreshTokenSchema = new Schema<RefreshTokenRecord>(
@@ -19,6 +22,8 @@ const refreshTokenSchema = new Schema<RefreshTokenRecord>(
     expiresAt: { type: Date, required: true, expires: 0 },
     rotatedAt: { type: Date },
     replacedByJti: { type: String },
+    userAgent: { type: String, default: null },
+    ip: { type: String, default: null },
   },
   { timestamps: true, versionKey: false },
 );

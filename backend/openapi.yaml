@@ -11,9 +11,12 @@ servers:
 
 tags:
   - name: Auth
+  - name: Users
   - name: Transactions
   - name: Analytics
   - name: Exports
+  - name: Notifications
+  - name: Reports
   - name: Health
 
 security:
@@ -100,6 +103,148 @@ paths:
                   data: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '429': { $ref: '#/components/responses/RateLimited' }
+
+  /auth/sessions:
+    get:
+      tags: [Auth]
+      summary: List active refresh-token sessions for the caller
+      responses:
+        '200':
+          description: Sessions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Session' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [Auth]
+      summary: Sign out every session except the current one
+      responses:
+        '204': { description: Other sessions revoked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/sessions/{familyId}:
+    delete:
+      tags: [Auth]
+      summary: Revoke one session (clears the cookie if it is the current one)
+      parameters:
+        - name: familyId
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Session revoked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: SESSION_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Current user profile (same shape as /auth/me)
+      responses:
+        '200':
+          description: Current user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [Users]
+      summary: Update name and/or avatarUrl
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 2, maxLength: 60 }
+                avatarUrl: { type: string, format: uri, maxLength: 300, description: Must be https }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users/me/password:
+    patch:
+      tags: [Users]
+      summary: Change password
+      description: |
+        On success every refresh-token family of the caller except the current one (from the
+        refresh cookie) is revoked.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 8, maxLength: 72 }
+      responses:
+        '204': { description: Password changed }
+        '400':
+          description: PASSWORD_INCORRECT (wrong current password) or VALIDATION_FAILED (newPassword must differ)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /users/me/preferences:
+    get:
+      tags: [Users]
+      summary: Current preferences (defaults applied when absent)
+      responses:
+        '200':
+          description: Preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Preferences' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [Users]
+      summary: Replace all preferences
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Preferences' }
+      responses:
+        '200':
+          description: Updated preferences
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Preferences' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
 
   /transactions:
     get:
@@ -277,6 +422,44 @@ paths:
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /analytics/top:
+    get:
+      tags: [Analytics]
+      summary: Largest revenue and expense transactions within the filtered set
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 10, default: 5 }
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/DateFrom'
+        - $ref: '#/components/parameters/DateTo'
+        - $ref: '#/components/parameters/AmountMin'
+        - $ref: '#/components/parameters/AmountMax'
+        - $ref: '#/components/parameters/Category'
+        - $ref: '#/components/parameters/Status'
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Top transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [largestRevenue, largestExpenses]
+                    properties:
+                      largestRevenue:
+                        type: array
+                        items: { $ref: '#/components/schemas/Transaction' }
+                      largestExpenses:
+                        type: array
+                        items: { $ref: '#/components/schemas/Transaction' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /exports/transactions:
     post:
       tags: [Exports]
@@ -309,6 +492,258 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ErrorEnvelope' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: List notifications (newest first)
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+        - name: unread
+          in: query
+          schema: { type: boolean }
+        - name: type
+          in: query
+          schema: { type: string, example: pending }
+          description: pending | large | summary | report; comma-separated allowed
+      responses:
+        '200':
+          description: Page of notifications
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Notification' }
+                  meta:
+                    type: object
+                    required: [page, limit, total, totalPages, unreadCount]
+                    properties:
+                      page: { type: integer }
+                      limit: { type: integer }
+                      total: { type: integer }
+                      totalPages: { type: integer }
+                      unreadCount: { type: integer }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark a notification read (idempotent)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: NOTIFICATION_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  /notifications/{id}/unread:
+    patch:
+      tags: [Notifications]
+      summary: Mark a notification unread (idempotent)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Notification' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: NOTIFICATION_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark every notification read
+      responses:
+        '200':
+          description: Count updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [updated]
+                    properties:
+                      updated: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /reports:
+    post:
+      tags: [Reports]
+      summary: Create and synchronously generate a report
+      description: |
+        Same body as `POST /exports/transactions`. Generation is synchronous; on failure the
+        record is saved with `status: 'failed'` and the response is still `201`. On success a
+        `report` notification is created for the caller. Stored CSV is capped at 16 MB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExportRequest' }
+      responses:
+        '201':
+          description: Report record
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Report' }
+        '400':
+          description: EXPORT_NO_COLUMNS or VALIDATION_FAILED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413':
+          description: REPORT_TOO_LARGE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    get:
+      tags: [Reports]
+      summary: List the caller's reports (newest first)
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+      responses:
+        '200':
+          description: Page of reports
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Report' } }
+                  meta:
+                    type: object
+                    required: [page, limit, total, totalPages]
+                    properties:
+                      page: { type: integer }
+                      limit: { type: integer }
+                      total: { type: integer }
+                      totalPages: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /reports/{id}:
+    get:
+      tags: [Reports]
+      summary: Single report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Report
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: '#/components/schemas/Report' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: REPORT_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+    delete:
+      tags: [Reports]
+      summary: Delete a report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '204': { description: Report deleted }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: REPORT_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+
+  /reports/{id}/download:
+    get:
+      tags: [Reports]
+      summary: Download a ready report's stored CSV
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: CSV file
+          headers:
+            Content-Disposition:
+              schema: { type: string, example: attachment; filename="transactions.csv" }
+            X-Row-Count:
+              schema: { type: integer }
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404':
+          description: REPORT_NOT_FOUND
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '409':
+          description: REPORT_NOT_READY
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
 
   /health:
     get:
@@ -433,6 +868,12 @@ components:
             - TRANSACTION_NOT_FOUND
             - ROUTE_NOT_FOUND
             - EXPORT_NO_COLUMNS
+            - PASSWORD_INCORRECT
+            - SESSION_NOT_FOUND
+            - NOTIFICATION_NOT_FOUND
+            - REPORT_NOT_FOUND
+            - REPORT_NOT_READY
+            - REPORT_TOO_LARGE
             - DB_UNAVAILABLE
             - INTERNAL_ERROR
         message: { type: string }
@@ -452,13 +893,83 @@ components:
 
     User:
       type: object
-      required: [id, email, name, avatarUrl, role]
+      required: [id, email, name, avatarUrl, role, preferences, createdAt]
       properties:
         id: { type: string, example: analyst }
         email: { type: string, format: email }
         name: { type: string }
         avatarUrl: { type: string, format: uri }
         role: { type: string, enum: [analyst, member] }
+        preferences: { $ref: '#/components/schemas/Preferences' }
+        createdAt: { type: string, format: date-time }
+
+    Preferences:
+      type: object
+      required:
+        [pageSize, dateFormat, numberLocale, defaultGranularity, defaultExportPreset, emailDigest]
+      properties:
+        pageSize: { type: integer, enum: [10, 25, 50, 100], default: 10 }
+        dateFormat:
+          type: string
+          enum: ['EEE,d MMM yyyy', 'dd/MM/yyyy', 'yyyy-MM-dd', 'MMM d, yyyy']
+          default: 'EEE,d MMM yyyy'
+        numberLocale:
+          type: string
+          enum: [en-US, en-IN, en-GB, de-DE]
+          default: en-US
+        defaultGranularity: { type: string, enum: [month, week, day], default: month }
+        defaultExportPreset:
+          type: string
+          enum: [finance-summary, audit-trail, everything]
+          default: finance-summary
+        emailDigest: { type: string, enum: [off, weekly, monthly], default: off }
+
+    Session:
+      type: object
+      required: [familyId, createdAt, lastUsedAt, expiresAt, userAgent, ip, current]
+      properties:
+        familyId: { type: string }
+        createdAt: { type: string, format: date-time }
+        lastUsedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        userAgent: { oneOf: [{ type: string }, { type: 'null' }] }
+        ip: { oneOf: [{ type: string }, { type: 'null' }] }
+        current: { type: boolean }
+
+    Notification:
+      type: object
+      required: [id, key, type, title, body, amount, transactionId, reportId, createdAt, read]
+      properties:
+        id: { type: string }
+        key: { type: string }
+        type: { type: string, enum: [pending, large, summary, report] }
+        title: { type: string }
+        body: { type: string }
+        amount: { oneOf: [{ type: number }, { type: 'null' }] }
+        transactionId: { oneOf: [{ type: integer }, { type: 'null' }] }
+        reportId: { oneOf: [{ type: string }, { type: 'null' }] }
+        createdAt: { type: string, format: date-time }
+        read: { type: boolean }
+
+    Report:
+      type: object
+      required:
+        [id, filename, status, columns, filters, rowCount, sizeBytes, createdAt, completedAt, error]
+      properties:
+        id: { type: string }
+        filename: { type: string }
+        status: { type: string, enum: [generating, ready, failed] }
+        columns:
+          type: array
+          items:
+            type: string
+            enum: [id, date, amount, category, status, userId, userName]
+        filters: { type: object }
+        rowCount: { oneOf: [{ type: integer }, { type: 'null' }] }
+        sizeBytes: { oneOf: [{ type: integer }, { type: 'null' }] }
+        createdAt: { type: string, format: date-time }
+        completedAt: { oneOf: [{ type: string, format: date-time }, { type: 'null' }] }
+        error: { oneOf: [{ type: string }, { type: 'null' }] }
 
     SessionResponse:
       type: object
@@ -469,7 +980,8 @@ components:
           required: [accessToken, expiresIn, user]
           properties:
             accessToken: { type: string }
-            expiresIn: { type: integer, example: 900, description: Access token lifetime in seconds }
+            expiresIn:
+              { type: integer, example: 900, description: Access token lifetime in seconds }
             user: { $ref: '#/components/schemas/User' }
 
     SortField:
@@ -547,7 +1059,12 @@ components:
       type: object
       required: [period, revenue, expenses, net]
       properties:
-        period: { type: string, description: '`YYYY-MM` (month), `YYYY-Www` ISO week, or `YYYY-MM-DD` (day)', example: '2024-01' }
+        period:
+          {
+            type: string,
+            description: '`YYYY-MM` (month), `YYYY-Www` ISO week, or `YYYY-MM-DD` (day)',
+            example: '2024-01',
+          }
         revenue: { type: number }
         expenses: { type: number }
         net: { type: number }
@@ -578,12 +1095,29 @@ components:
           type: array
           items:
             type: object
-            required: [userId, userName, revenue, expenses, count]
+            required:
+              [
+                userId,
+                userName,
+                revenue,
+                expenses,
+                paidRevenue,
+                paidExpenses,
+                pendingRevenue,
+                pendingExpenses,
+                net,
+                count,
+              ]
             properties:
               userId: { type: string }
               userName: { type: string }
               revenue: { type: number }
               expenses: { type: number }
+              paidRevenue: { type: number }
+              paidExpenses: { type: number }
+              pendingRevenue: { type: number }
+              pendingExpenses: { type: number }
+              net: { type: number, description: revenue − expenses }
               count: { type: integer }
 
     ExportRequest:

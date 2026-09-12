@@ -7,6 +7,8 @@ import { connectDb, disconnectDb } from '../config/db.js';
 import { logger } from '../lib/logger.js';
 import { RefreshTokenModel } from '../modules/auth/refreshToken.model.js';
 import { UserModel, type UserRecord } from '../modules/auth/user.model.js';
+import { NotificationModel } from '../modules/notifications/notification.model.js';
+import { deriveNotifications } from '../modules/notifications/notifications.service.js';
 import {
   TRANSACTION_CATEGORIES,
   TRANSACTION_STATUSES,
@@ -54,17 +56,19 @@ const toTransactionRecord = (row: DatasetRow): TransactionRecord => ({
   userProfile: avatarFor(AVATAR_SEED_BY_USER[row.user_id] ?? 1),
 });
 
+type SeedUser = Omit<UserRecord, 'preferences' | 'createdAt'>;
+
 export const seed = async () => {
   const dataset = z.array(datasetRowSchema).parse(JSON.parse(await readFile(DATASET_URL, 'utf8')));
   const transactions = dataset.map(toTransactionRecord);
-  const members: UserRecord[] = SEED_MEMBERS.map(({ userId, name }) => ({
+  const members: SeedUser[] = SEED_MEMBERS.map(({ userId, name }) => ({
     userId,
     name,
     email: `${userId.replace('_', '')}@loopr.finance`,
     avatarUrl: avatarFor(AVATAR_SEED_BY_USER[userId] ?? 1),
     role: 'member',
   }));
-  const analyst: UserRecord = {
+  const analyst: SeedUser = {
     userId: 'analyst',
     name: 'Loopr Analyst',
     email: 'analyst@loopr.finance',
@@ -72,12 +76,14 @@ export const seed = async () => {
     avatarUrl: avatarFor(AVATAR_SEED_BY_USER.analyst ?? 1),
     role: 'analyst',
   };
+  const userNames = new Map([...members, analyst].map((user) => [user.userId, user.name]));
   await UserModel.bulkWrite(
     [...members, analyst].map(({ passwordHash, ...profile }) => ({
       updateOne: {
         filter: { userId: profile.userId },
         update: { $set: profile, ...(passwordHash ? { $setOnInsert: { passwordHash } } : {}) },
         upsert: true,
+        setDefaultsOnInsert: true,
       },
     })),
   );
@@ -86,12 +92,38 @@ export const seed = async () => {
       updateOne: { filter: { id: transaction.id }, update: { $set: transaction }, upsert: true },
     })),
   );
+  const notifications = deriveNotifications(transactions, userNames);
+  await NotificationModel.bulkWrite(
+    notifications.map((notification) => ({
+      updateOne: {
+        filter: { key: notification.key },
+        update: {
+          $set: {
+            type: notification.type,
+            title: notification.title,
+            body: notification.body,
+            amount: notification.amount,
+            transactionId: notification.transactionId,
+            reportId: null,
+            createdAt: notification.createdAt,
+          },
+          $setOnInsert: { readBy: [] },
+        },
+        upsert: true,
+      },
+    })),
+  );
   await Promise.all([
     UserModel.createIndexes(),
     TransactionModel.createIndexes(),
     RefreshTokenModel.createIndexes(),
+    NotificationModel.createIndexes(),
   ]);
-  return { users: members.length + 1, transactions: transactions.length };
+  return {
+    users: members.length + 1,
+    transactions: transactions.length,
+    notifications: notifications.length,
+  };
 };
 
 const runFromCli = process.argv[1] === fileURLToPath(import.meta.url);

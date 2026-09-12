@@ -2,10 +2,15 @@ import type { CookieOptions, Request, Response } from 'express';
 import { env } from '../../config/env.js';
 import { asyncHandler } from '../../middleware/errorHandler.js';
 import type { LoginBody } from './auth.schemas.js';
+import type { SessionIdParams } from './auth.schemas.js';
 import {
   getCurrentUser,
+  listSessions,
   login,
+  parseRefreshToken,
   refreshSession,
+  revokeFamilyForUser,
+  revokeOtherFamilies,
   revokeSession,
   type AuthSession,
 } from './auth.service.js';
@@ -19,7 +24,7 @@ const refreshCookieOptions = (req: Request): CookieOptions => ({
   secure: env.NODE_ENV === 'production' && req.secure,
 });
 
-const refreshCookie = (req: Request) =>
+export const refreshCookie = (req: Request) =>
   (req.cookies as Record<string, string | undefined>)[REFRESH_COOKIE];
 
 const sendSession = (req: Request, res: Response, session: AuthSession) => {
@@ -33,7 +38,8 @@ const sendSession = (req: Request, res: Response, session: AuthSession) => {
 };
 
 export const loginHandler = asyncHandler<never, LoginBody>(async (req, res) => {
-  sendSession(req, res, await login(req.body.email, req.body.password));
+  const meta = { userAgent: req.get('user-agent') ?? null, ip: req.ip ?? null };
+  sendSession(req, res, await login(req.body.email, req.body.password, meta));
 });
 
 export const refreshHandler = asyncHandler(async (req, res) => {
@@ -48,4 +54,26 @@ export const logoutHandler = asyncHandler(async (req, res) => {
 
 export const meHandler = asyncHandler(async (req, res) => {
   res.json({ data: await getCurrentUser(req.user.id) });
+});
+
+export const listSessionsHandler = asyncHandler(async (req, res) => {
+  const currentFamilyId = parseRefreshToken(refreshCookie(req))?.familyId;
+  res.json({ data: await listSessions(req.user.id, currentFamilyId) });
+});
+
+export const revokeSessionHandler = asyncHandler<never, never, SessionIdParams>(
+  async (req, res) => {
+    await revokeFamilyForUser(req.user.id, req.params.familyId);
+    const currentFamilyId = parseRefreshToken(refreshCookie(req))?.familyId;
+    if (currentFamilyId === req.params.familyId) {
+      res.clearCookie(REFRESH_COOKIE, refreshCookieOptions(req));
+    }
+    res.status(204).end();
+  },
+);
+
+export const revokeOtherSessionsHandler = asyncHandler(async (req, res) => {
+  const currentFamilyId = parseRefreshToken(refreshCookie(req))?.familyId;
+  await revokeOtherFamilies(req.user.id, currentFamilyId);
+  res.status(204).end();
 });

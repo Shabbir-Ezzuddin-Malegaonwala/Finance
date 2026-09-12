@@ -14,6 +14,8 @@ const app = createApp();
 
 useTestDb();
 
+type SessionRow = { familyId: string; current: boolean; userAgent: string };
+
 const jtiFromCookie = (cookie: string) => {
   const token = cookie.split('=')[1] ?? '';
   return (jwt.decode(token) as { jti: string }).jti;
@@ -135,6 +137,15 @@ describe('auth', () => {
       name: 'Loopr Analyst',
       avatarUrl: expect.any(String),
       role: 'analyst',
+      preferences: {
+        pageSize: 10,
+        dateFormat: 'EEE,d MMM yyyy',
+        numberLocale: 'en-US',
+        defaultGranularity: 'month',
+        defaultExportPreset: 'finance-summary',
+        emailDigest: 'off',
+      },
+      createdAt: expect.any(String),
     });
   });
 
@@ -187,5 +198,86 @@ describe('auth', () => {
       const ok = await request(app).post('/api/auth/login').send(ANALYST_CREDENTIALS);
       expect(ok.status).toBe(200);
     }
+  });
+});
+
+describe('sessions', () => {
+  beforeEach(async () => {
+    await Promise.all(Object.values(authRateLimitStores).map((store) => store.resetAll()));
+    await seed();
+  });
+
+  it('lists a session per login with exactly one current and the captured user agent', async () => {
+    const first = await request(app)
+      .post('/api/auth/login')
+      .set('User-Agent', 'device-one')
+      .send(ANALYST_CREDENTIALS);
+    const second = await request(app)
+      .post('/api/auth/login')
+      .set('User-Agent', 'device-two')
+      .send(ANALYST_CREDENTIALS);
+    const accessToken = second.body.data.accessToken as string;
+    const currentCookie = second.get('Set-Cookie')?.[0]?.split(';')[0] ?? '';
+
+    const response = await request(app)
+      .get('/api/auth/sessions')
+      .set(bearer(accessToken))
+      .set('Cookie', currentCookie);
+
+    const sessions = response.body.data as SessionRow[];
+    expect(response.status).toBe(200);
+    expect(sessions).toHaveLength(2);
+    expect(sessions.filter((session) => session.current)).toHaveLength(1);
+    expect(sessions.map((session) => session.userAgent).sort()).toEqual([
+      'device-one',
+      'device-two',
+    ]);
+    expect(first.status).toBe(200);
+  });
+
+  it('revokes another session so its cookie can no longer refresh, and rejects an unknown familyId', async () => {
+    const { accessToken, refreshCookie: ownCookie } = await loginAsAnalyst(app);
+    const other = await request(app).post('/api/auth/login').send(ANALYST_CREDENTIALS);
+    const otherCookie = other.get('Set-Cookie')?.[0]?.split(';')[0] ?? '';
+
+    const sessionsResponse = await request(app)
+      .get('/api/auth/sessions')
+      .set(bearer(accessToken))
+      .set('Cookie', ownCookie);
+    const sessions = sessionsResponse.body.data as SessionRow[];
+    const otherFamilyId = sessions.find((session) => !session.current)?.familyId ?? '';
+
+    const revoke = await request(app)
+      .delete(`/api/auth/sessions/${otherFamilyId}`)
+      .set(bearer(accessToken));
+    expect(revoke.status).toBe(204);
+
+    const refreshOther = await request(app).post('/api/auth/refresh').set('Cookie', otherCookie);
+    expect(refreshOther.status).toBe(401);
+    expect(refreshOther.body.code).toBe('AUTH_REFRESH_INVALID');
+
+    const unknown = await request(app)
+      .delete('/api/auth/sessions/00000000-0000-0000-0000-000000000000')
+      .set(bearer(accessToken));
+    expect(unknown.status).toBe(404);
+    expect(unknown.body.code).toBe('SESSION_NOT_FOUND');
+  });
+
+  it('signs out everywhere else, leaving only the current session alive', async () => {
+    const { accessToken, refreshCookie: ownCookie } = await loginAsAnalyst(app);
+    const other = await request(app).post('/api/auth/login').send(ANALYST_CREDENTIALS);
+    const otherCookie = other.get('Set-Cookie')?.[0]?.split(';')[0] ?? '';
+
+    const revokeOthers = await request(app)
+      .delete('/api/auth/sessions')
+      .set(bearer(accessToken))
+      .set('Cookie', ownCookie);
+    expect(revokeOthers.status).toBe(204);
+
+    const refreshOther = await request(app).post('/api/auth/refresh').set('Cookie', otherCookie);
+    expect(refreshOther.status).toBe(401);
+
+    const refreshOwn = await request(app).post('/api/auth/refresh').set('Cookie', ownCookie);
+    expect(refreshOwn.status).toBe(200);
   });
 });

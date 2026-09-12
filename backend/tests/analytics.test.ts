@@ -119,11 +119,26 @@ describe('analytics', () => {
       })),
       byUser: userIds.map((userId) => {
         const userRows = fixtureRows.filter((row) => row.userId === userId);
+        const revenue = sumAmounts(userRows.filter((row) => row.category === 'Revenue'));
+        const expenses = sumAmounts(userRows.filter((row) => row.category === 'Expense'));
         return {
           userId,
           userName: userNames[userId],
-          revenue: sumAmounts(userRows.filter((row) => row.category === 'Revenue')),
-          expenses: sumAmounts(userRows.filter((row) => row.category === 'Expense')),
+          revenue,
+          expenses,
+          paidRevenue: sumAmounts(
+            userRows.filter((row) => row.category === 'Revenue' && row.status === 'Paid'),
+          ),
+          paidExpenses: sumAmounts(
+            userRows.filter((row) => row.category === 'Expense' && row.status === 'Paid'),
+          ),
+          pendingRevenue: sumAmounts(
+            userRows.filter((row) => row.category === 'Revenue' && row.status === 'Pending'),
+          ),
+          pendingExpenses: sumAmounts(
+            userRows.filter((row) => row.category === 'Expense' && row.status === 'Pending'),
+          ),
+          net: round2(revenue - expenses),
           count: userRows.length,
         };
       }),
@@ -162,5 +177,48 @@ describe('analytics', () => {
       previousPeriod: periodSummary(previousRows),
     });
     expect(previousRows.length).toBeGreaterThan(0);
+  });
+
+  it('top returns at most limit revenue and expense transactions sorted by amount desc', async () => {
+    const response = await request(app)
+      .get('/api/analytics/top')
+      .set(bearer(accessToken))
+      .query({ limit: 3 });
+    const expectedRevenue = fixtureRows
+      .filter((row) => row.category === 'Revenue')
+      .sort((left, right) => right.amount - left.amount || left.id - right.id)
+      .slice(0, 3)
+      .map((row) => row.id);
+    const expectedExpenses = fixtureRows
+      .filter((row) => row.category === 'Expense')
+      .sort((left, right) => right.amount - left.amount || left.id - right.id)
+      .slice(0, 3)
+      .map((row) => row.id);
+
+    const largestRevenue = response.body.data.largestRevenue as { id: number }[];
+    const largestExpenses = response.body.data.largestExpenses as { id: number }[];
+    expect(response.status).toBe(200);
+    expect(largestRevenue).toHaveLength(3);
+    expect(largestExpenses).toHaveLength(3);
+    expect(largestRevenue.map((row) => row.id)).toEqual(expectedRevenue);
+    expect(largestExpenses.map((row) => row.id)).toEqual(expectedExpenses);
+  });
+
+  it('top respects filters and defaults to a limit of 5', async () => {
+    const response = await request(app)
+      .get('/api/analytics/top')
+      .set(bearer(accessToken))
+      .query({ userId: 'user_002' });
+    const expectedRevenue = fixtureRows
+      .filter((row) => row.category === 'Revenue' && row.userId === 'user_002')
+      .sort((left, right) => right.amount - left.amount || left.id - right.id)
+      .slice(0, 5)
+      .map((row) => row.id);
+
+    const largestRevenue = response.body.data.largestRevenue as { id: number; userId: string }[];
+    expect(response.status).toBe(200);
+    expect(largestRevenue.length).toBeLessThanOrEqual(5);
+    expect(largestRevenue.map((row) => row.id)).toEqual(expectedRevenue);
+    expect(largestRevenue.every((row) => row.userId === 'user_002')).toBe(true);
   });
 });

@@ -8,7 +8,8 @@ import {
 } from '../transactions/transaction.model.js';
 import { buildTransactionFilter, utcDayStart } from '../transactions/transactions.query.js';
 import type { TransactionFilters } from '../transactions/transactions.schemas.js';
-import type { TrendGranularity, TrendsQuery } from './analytics.schemas.js';
+import { toTransactionView } from '../transactions/transactions.service.js';
+import type { TopQuery, TrendGranularity, TrendsQuery } from './analytics.schemas.js';
 
 type SummaryTotals = {
   revenue: number;
@@ -25,7 +26,16 @@ type TrendBucket = { _id: Date; revenue: number; expenses: number };
 type BreakdownFacets = {
   byCategory: { _id: TransactionCategory; total: number; count: number }[];
   byStatus: { _id: TransactionStatus; total: number; count: number }[];
-  byUser: { _id: string; revenue: number; expenses: number; count: number }[];
+  byUser: {
+    _id: string;
+    revenue: number;
+    expenses: number;
+    paidRevenue: number;
+    paidExpenses: number;
+    pendingRevenue: number;
+    pendingExpenses: number;
+    count: number;
+  }[];
 };
 
 const DAY_MS = 86_400_000;
@@ -175,6 +185,10 @@ export const getBreakdown = async (filters: TransactionFilters) => {
               _id: '$userId',
               revenue: sumWhere('Revenue'),
               expenses: sumWhere('Expense'),
+              paidRevenue: sumWhere('Revenue', 'Paid'),
+              paidExpenses: sumWhere('Expense', 'Paid'),
+              pendingRevenue: sumWhere('Revenue', 'Pending'),
+              pendingExpenses: sumWhere('Expense', 'Pending'),
               count: { $sum: 1 },
             },
           },
@@ -199,7 +213,32 @@ export const getBreakdown = async (filters: TransactionFilters) => {
       userName: userNames.get(row._id) ?? row._id,
       revenue: round2(row.revenue),
       expenses: round2(row.expenses),
+      paidRevenue: round2(row.paidRevenue),
+      paidExpenses: round2(row.paidExpenses),
+      pendingRevenue: round2(row.pendingRevenue),
+      pendingExpenses: round2(row.pendingExpenses),
+      net: round2(row.revenue - row.expenses),
       count: row.count,
     })),
+  };
+};
+
+export const getTop = async (query: TopQuery) => {
+  const { limit, ...filters } = query;
+  const userNames = await findUserNames();
+  const filter = buildTransactionFilter(filters, userNames);
+  const [largestRevenue, largestExpenses] = await Promise.all([
+    TransactionModel.find({ ...filter, category: 'Revenue' })
+      .sort({ amount: -1, id: 1 })
+      .limit(limit)
+      .lean(),
+    TransactionModel.find({ ...filter, category: 'Expense' })
+      .sort({ amount: -1, id: 1 })
+      .limit(limit)
+      .lean(),
+  ]);
+  return {
+    largestRevenue: largestRevenue.map((row) => toTransactionView(row, userNames)),
+    largestExpenses: largestExpenses.map((row) => toTransactionView(row, userNames)),
   };
 };
