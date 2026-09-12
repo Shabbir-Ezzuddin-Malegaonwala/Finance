@@ -89,7 +89,10 @@ export function parseFilters(searchParams: URLSearchParams): Filters {
         : DEFAULT_FILTERS.sort,
     order: order === 'asc' || order === 'desc' ? order : DEFAULT_FILTERS.order,
     page: page && Number.isInteger(page) && page >= 1 ? page : DEFAULT_FILTERS.page,
-    limit: limit && PAGE_SIZE_OPTIONS.includes(limit) ? limit : DEFAULT_FILTERS.limit,
+    limit:
+      limit && (PAGE_SIZE_OPTIONS as readonly number[]).includes(limit)
+        ? limit
+        : DEFAULT_FILTERS.limit,
   };
 }
 

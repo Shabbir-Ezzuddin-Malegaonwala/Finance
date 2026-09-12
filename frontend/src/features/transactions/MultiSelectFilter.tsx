@@ -50,7 +50,7 @@ export function MultiSelectFilter({
           {options.map((option) => {
             const isSelected = selected.includes(option.value);
             return (
-              <li key={option.value}>
+              <li key={option.value} role="presentation">
                 <button
                   type="button"
                   role="option"

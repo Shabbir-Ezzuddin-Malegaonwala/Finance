@@ -18,14 +18,18 @@ Copy `.env.example` to `.env` (validated by Zod in `src/config/env.ts`; the proc
 
 | var | default | notes |
 |---|---|---|
-| `NODE_ENV` | `development` | `production` makes the refresh cookie `Secure` |
+| `NODE_ENV` | `development` | in `production` the refresh cookie is `Secure` when the request came over HTTPS (`req.secure`, honouring `X-Forwarded-Proto` with `TRUST_PROXY=true`) |
 | `PORT` | `4000` | |
 | `MONGODB_URI` | — | required |
-| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | — | required, ≥ 32 chars each |
+| `JWT_ACCESS_SECRET` / `JWT_REFRESH_SECRET` | — | required, ≥ 32 chars each, distinct, placeholders rejected (`openssl rand -hex 32`) |
 | `ACCESS_TOKEN_TTL` | `15m` | `<n>s|m|h|d` |
 | `REFRESH_TOKEN_TTL_DAYS` | `7` | |
 | `CORS_ORIGIN` | `http://localhost:5173` | comma-separated allowlist |
-| `LOG_LEVEL` | `info` | pino level |
+| `LOG_LEVEL` | `info` | pino level (`fatal`…`trace`, `silent`) |
+| `LOGIN_RATE_LIMIT_PER_MINUTE` | `10` | per IP, and per email counting failed attempts only |
+| `REFRESH_RATE_LIMIT_PER_MINUTE` | `60` | per IP |
+| `TRUST_PROXY` | `false` | set `true` behind nginx/any reverse proxy so `req.ip` / `req.secure` use `X-Forwarded-*` |
+| `SEED_ANALYST_PASSWORD` | `Analyst@123` | only applied when the analyst user is first created |
 | `SEED_ON_START` | `false` | `true` runs the seed before listening (used by docker-compose) |
 | `MONGODB_URI_TEST` | `mongodb://localhost:27017/loopr_test` | tests only; used if `mongodb-memory-server` cannot start |
 

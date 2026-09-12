@@ -13,7 +13,12 @@ export const authRateLimitStores = {
   refresh: new MemoryStore(),
 };
 
-const perMinute = (limit: number, store: MemoryStore, keyGenerator?: Options['keyGenerator']) =>
+const perMinute = (
+  limit: number,
+  store: MemoryStore,
+  keyGenerator?: Options['keyGenerator'],
+  skipSuccessfulRequests = false,
+) =>
   rateLimit({
     windowMs: 60_000,
     limit,
@@ -21,6 +26,7 @@ const perMinute = (limit: number, store: MemoryStore, keyGenerator?: Options['ke
     legacyHeaders: false,
     store,
     keyGenerator,
+    skipSuccessfulRequests,
     handler: (_req, _res, next) => next(rateLimited()),
   });
 
@@ -32,6 +38,7 @@ const loginByEmailRateLimiter = perMinute(
     const email = (req.body as { email?: unknown } | undefined)?.email;
     return `email:${typeof email === 'string' ? email.trim().toLowerCase() : ''}`;
   },
+  true,
 );
 const refreshRateLimiter = perMinute(
   env.REFRESH_RATE_LIMIT_PER_MINUTE,

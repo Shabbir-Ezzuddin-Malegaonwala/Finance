@@ -167,15 +167,25 @@ describe('auth', () => {
     expect(analyst?.passwordHash).toBe(changedHash);
   });
 
-  it('applies a per-email login limit independently of the IP limit', async () => {
+  it('locks an email after 10 failed attempts even when the IP budget is fresh', async () => {
     for (let attempt = 0; attempt < 10; attempt += 1) {
+      await authRateLimitStores.login.resetAll();
       await request(app)
         .post('/api/auth/login')
-        .send({ email: 'someone@loopr.finance', password: 'x'.repeat(8) });
+        .send({ email: '  someone@loopr.finance ', password: 'x'.repeat(8) });
     }
+    await authRateLimitStores.login.resetAll();
     const limited = await request(app)
       .post('/api/auth/login')
       .send({ email: 'SOMEONE@loopr.finance', password: 'x'.repeat(8) });
     expect(limited.status).toBe(429);
+  });
+
+  it('does not count successful logins against the per-email budget', async () => {
+    for (let attempt = 0; attempt < 12; attempt += 1) {
+      await authRateLimitStores.login.resetAll();
+      const ok = await request(app).post('/api/auth/login').send(ANALYST_CREDENTIALS);
+      expect(ok.status).toBe(200);
+    }
   });
 });

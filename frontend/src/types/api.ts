@@ -38,7 +38,7 @@ export type ListMeta = {
   totalPages: number;
   sort: TransactionSortField;
   order: SortOrder;
-  filters: TransactionFilters;
+  filters: Partial<Record<keyof TransactionFilters, string | number | string[]>>;
 };
 
 export type TransactionsResponse = { data: Transaction[]; meta: ListMeta };
