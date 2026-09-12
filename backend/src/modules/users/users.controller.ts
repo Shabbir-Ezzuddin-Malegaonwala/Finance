@@ -1,5 +1,4 @@
-import { refreshCookie } from '../auth/auth.controller.js';
-import { getCurrentUser, parseRefreshToken } from '../auth/auth.service.js';
+import { getCurrentUser } from '../auth/auth.service.js';
 import { asyncHandler } from '../../middleware/errorHandler.js';
 import type { ChangePasswordBody, PreferencesBody, UpdateProfileBody } from './users.schemas.js';
 import {
@@ -18,8 +17,7 @@ export const updateMeHandler = asyncHandler<never, UpdateProfileBody>(async (req
 });
 
 export const changePasswordHandler = asyncHandler<never, ChangePasswordBody>(async (req, res) => {
-  const currentFamilyId = parseRefreshToken(refreshCookie(req))?.familyId;
-  await changePassword(req.user.id, req.body, currentFamilyId);
+  await changePassword(req.user.id, req.body, req.user.familyId);
   res.status(204).end();
 });
 

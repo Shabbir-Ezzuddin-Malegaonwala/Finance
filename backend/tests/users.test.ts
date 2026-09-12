@@ -111,7 +111,6 @@ describe('users', () => {
       const change = await request(app)
         .patch('/api/users/me/password')
         .set(bearer(accessToken))
-        .set('Cookie', refreshCookie)
         .send({ currentPassword: ANALYST_CREDENTIALS.password, newPassword: 'NewPass@123' });
       expect(change.status).toBe(204);
 

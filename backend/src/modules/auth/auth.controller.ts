@@ -7,7 +7,6 @@ import {
   getCurrentUser,
   listSessions,
   login,
-  parseRefreshToken,
   refreshSession,
   revokeFamilyForUser,
   revokeOtherFamilies,
@@ -57,15 +56,13 @@ export const meHandler = asyncHandler(async (req, res) => {
 });
 
 export const listSessionsHandler = asyncHandler(async (req, res) => {
-  const currentFamilyId = parseRefreshToken(refreshCookie(req))?.familyId;
-  res.json({ data: await listSessions(req.user.id, currentFamilyId) });
+  res.json({ data: await listSessions(req.user.id, req.user.familyId) });
 });
 
 export const revokeSessionHandler = asyncHandler<never, never, SessionIdParams>(
   async (req, res) => {
     await revokeFamilyForUser(req.user.id, req.params.familyId);
-    const currentFamilyId = parseRefreshToken(refreshCookie(req))?.familyId;
-    if (currentFamilyId === req.params.familyId) {
+    if (req.user.familyId === req.params.familyId) {
       res.clearCookie(REFRESH_COOKIE, refreshCookieOptions(req));
     }
     res.status(204).end();
@@ -73,7 +70,7 @@ export const revokeSessionHandler = asyncHandler<never, never, SessionIdParams>(
 );
 
 export const revokeOtherSessionsHandler = asyncHandler(async (req, res) => {
-  const currentFamilyId = parseRefreshToken(refreshCookie(req))?.familyId;
+  const currentFamilyId = req.user.familyId;
   await revokeOtherFamilies(req.user.id, currentFamilyId);
   res.status(204).end();
 });

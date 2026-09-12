@@ -40,7 +40,7 @@ export type Session = {
   current: boolean;
 };
 
-type AccessTokenPayload = { sub: string; role: UserRole };
+type AccessTokenPayload = { sub: string; role: UserRole; familyId: string };
 
 type RefreshTokenPayload = { sub: string; jti: string; familyId: string };
 
@@ -73,7 +73,7 @@ const signSession = (
   jti: string,
   refreshExpiresAt: Date,
 ): AuthSession => {
-  const accessPayload: AccessTokenPayload = { sub: user.userId, role: user.role };
+  const accessPayload: AccessTokenPayload = { sub: user.userId, role: user.role, familyId };
   const refreshPayload: RefreshTokenPayload = { sub: user.userId, jti, familyId };
   const refreshTtlSeconds = Math.max(
     1,
