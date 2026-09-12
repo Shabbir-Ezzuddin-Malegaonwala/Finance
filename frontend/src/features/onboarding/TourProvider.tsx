@@ -4,7 +4,6 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -17,10 +16,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { useAuth } from '@/features/auth/useAuth';
 import { TOURS, type TourId } from '@/features/onboarding/tourConfig';
 import { isTourCompleted, markTourCompleted } from '@/features/onboarding/tourStorage';
+import { scrollIntoViewAndSettle, waitForTourTarget } from '@/features/onboarding/tourScroll';
+import { TourStepPopover } from '@/features/onboarding/TourStepPopover';
 
 type Phase = 'welcome' | 'step' | 'finished';
 type TourState = { tourId: TourId; phase: Phase; stepIndex: number };
@@ -39,53 +39,11 @@ export function useTour(): TourContextValue {
   return context;
 }
 
-function prefersReducedMotion(): boolean {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-/** Dims the page and cuts a highlighted hole around the current step's target. */
-function TourSpotlight({ target }: { target: string }) {
-  const [rect, setRect] = useState<DOMRect | null>(null);
-
-  useEffect(() => {
-    const el = document.querySelector<HTMLElement>(`[data-tour="${target}"]`);
-    const measure = () => setRect(el ? el.getBoundingClientRect() : null);
-    measure();
-    window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
-    const observer = new ResizeObserver(measure);
-    if (el) observer.observe(el);
-    return () => {
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
-      observer.disconnect();
-    };
-  }, [target]);
-
-  if (!rect) return null;
-  const pad = 6;
-  return (
-    <div
-      aria-hidden="true"
-      data-testid="tour-spotlight"
-      className="pointer-events-none fixed rounded-2xl transition-[top,left,width,height] duration-300 motion-reduce:transition-none"
-      style={{
-        top: rect.top - pad,
-        left: rect.left - pad,
-        width: rect.width + pad * 2,
-        height: rect.height + pad * 2,
-        boxShadow: '0 0 0 9999px rgba(0,0,0,0.6)',
-      }}
-    />
-  );
-}
-
 export function TourProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const userId = user?.id ?? 'anonymous';
   const [state, setState] = useState<TourState | null>(null);
-  const nextButtonRef = useRef<HTMLButtonElement>(null);
-  const anchorRef = useRef({ getBoundingClientRect: () => new DOMRect() });
+  const [activeTarget, setActiveTarget] = useState<HTMLElement | null>(null);
 
   const definition = state ? TOURS[state.tourId] : null;
   const step = definition && state ? (definition.steps[state.stepIndex] ?? null) : null;
@@ -126,13 +84,29 @@ export function TourProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  // Locates the step's target (retrying briefly — it may still be loading), scrolls it into view
+  // and waits for the scroll to settle before showing the popover. A target that never becomes
+  // usable (not rendered, or `hidden` at this breakpoint, e.g. the sidebar on mobile) is skipped
+  // automatically instead of leaving a popover anchored to nothing.
   useEffect(() => {
+    setActiveTarget(null);
     if (!step) return;
-    const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`);
-    anchorRef.current = { getBoundingClientRect: () => el?.getBoundingClientRect() ?? new DOMRect() };
-    el?.scrollIntoView({ block: 'center', behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
-    nextButtonRef.current?.focus();
-  }, [step]);
+    const signal = { cancelled: false };
+    void (async () => {
+      const el = await waitForTourTarget(`[data-tour="${step.target}"]`, signal);
+      if (signal.cancelled) return;
+      if (!el) {
+        next();
+        return;
+      }
+      await scrollIntoViewAndSettle(el, signal);
+      if (signal.cancelled) return;
+      setActiveTarget(el);
+    })();
+    return () => {
+      signal.cancelled = true;
+    };
+  }, [step, next]);
 
   useEffect(() => {
     if (state?.phase !== 'step') return;
@@ -196,69 +170,18 @@ export function TourProvider({ children }: { children: ReactNode }) {
         </Dialog>
       ) : null}
 
-      {state?.phase === 'step' && step && definition ? (
-        <>
-          <TourSpotlight target={step.target} />
-          <Popover open modal>
-            <PopoverAnchor virtualRef={anchorRef} />
-            <PopoverContent
-              side={step.placement}
-              sideOffset={12}
-              collisionPadding={16}
-              data-testid="tour-popover"
-              className="z-[110] w-72 rounded-2xl"
-              onEscapeKeyDown={(event) => {
-                event.preventDefault();
-                complete();
-              }}
-              onOpenAutoFocus={(event) => {
-                event.preventDefault();
-                nextButtonRef.current?.focus();
-              }}
-            >
-              <p data-testid="tour-step" className="text-xs font-medium text-muted-foreground">
-                {state.stepIndex + 1} of {definition.steps.length}
-              </p>
-              <h2 className="mt-1 text-base font-semibold text-foreground">{step.title}</h2>
-              <p className="mt-1 text-sm text-muted-foreground">{step.body}</p>
-              <div className="mt-4 flex items-center justify-between gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  data-testid="tour-skip"
-                  aria-label="Skip tour"
-                  onClick={complete}
-                >
-                  Skip tour
-                </Button>
-                <div className="flex gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    data-testid="tour-back"
-                    aria-label="Back"
-                    disabled={state.stepIndex === 0}
-                    onClick={back}
-                  >
-                    Back
-                  </Button>
-                  <Button
-                    ref={nextButtonRef}
-                    type="button"
-                    size="sm"
-                    data-testid="tour-next"
-                    aria-label="Next"
-                    onClick={next}
-                  >
-                    Next
-                  </Button>
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
-        </>
+      {state?.phase === 'step' && step && definition && activeTarget ? (
+        <TourStepPopover
+          target={activeTarget}
+          placement={step.placement}
+          title={step.title}
+          body={step.body}
+          stepIndex={state.stepIndex}
+          totalSteps={definition.steps.length}
+          onNext={next}
+          onBack={back}
+          onSkip={complete}
+        />
       ) : null}
     </TourContext.Provider>
   );
