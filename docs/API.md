@@ -129,3 +129,59 @@ Column labels: `id→ID`, `date→Date`, `amount→Amount`, `category→Category
 
 ## Seed
 `npm run seed` (backend): upserts 4 users (`user_001` Aarav Mehta, `user_002` Priya Nair, `user_003` Rohan Iyer, `user_004` Sara Khan), the analyst login, and all 300 transactions by `id`; creates indexes. Idempotent. The dataset's `user_profile` host (`thispersondoesnotexist.com`) serves no image, so avatars are mapped at the seed boundary to a deterministic portrait per user (`https://i.pravatar.cc/96?img=<n>`); the UI falls back to initials if an image fails to load.
+
+---
+
+# Contract v2 — platform pages (Analytics · Wallet · Personal · Message · Setting)
+
+All routes below require the bearer token (they sit behind `authenticate`). Envelopes and error codes as in v1. New error codes: `PASSWORD_INCORRECT` (400, current password wrong — distinct from login so the UI can show it inline), `SESSION_NOT_FOUND` (404), `NOTIFICATION_NOT_FOUND` (404).
+
+## Users (self)
+
+### `GET /users/me` → `200 { data: User }` where `User = { id, email, name, avatarUrl, role, preferences: Preferences, createdAt }` (same shape now also returned by `/auth/me`, `/auth/login`, `/auth/refresh`).
+
+### `PATCH /users/me`  body `{ name?: string(2..60), avatarUrl?: string(https URL, ≤300) }` → `200 { data: User }`. Zod-validated; unknown keys stripped.
+
+### `PATCH /users/me/password`  body `{ currentPassword: string, newPassword: string(8..72) }` → `204`. Wrong current → `PASSWORD_INCORRECT`. Same value → `VALIDATION_FAILED` ("new password must differ"). On success every refresh-token family of the user **except the caller's current family** (from the refresh cookie) is revoked.
+
+### Preferences
+```ts
+type Preferences = {
+  pageSize: 10 | 25 | 50 | 100;                       // default 10
+  dateFormat: 'EEE,d MMM yyyy' | 'dd/MM/yyyy' | 'yyyy-MM-dd' | 'MMM d, yyyy';  // default 'EEE,d MMM yyyy'
+  numberLocale: 'en-US' | 'en-IN' | 'en-GB' | 'de-DE'; // default 'en-US' (currency stays USD)
+  defaultGranularity: 'month' | 'week' | 'day';        // default 'month'
+  defaultExportPreset: 'finance-summary' | 'audit-trail' | 'everything'; // default 'finance-summary'
+  emailDigest: 'off' | 'weekly' | 'monthly';           // default 'off' (stored only — no mailer in scope)
+}
+```
+`GET /users/me/preferences` → `200 { data: Preferences }` · `PUT /users/me/preferences` body = full `Preferences` (all keys, validated enums) → `200 { data: Preferences }`. Stored on the user document (`preferences` sub-document, defaults applied when absent).
+
+## Sessions (Personal page)
+
+### `GET /auth/sessions` → `200 { data: Session[] }`
+`Session = { familyId, createdAt, lastUsedAt, expiresAt, userAgent: string | null, ip: string | null, current: boolean }` — one row per active (non-revoked, unexpired) refresh-token family of the caller. `current` = family of the refresh cookie on the request. `userAgent`/`ip` are captured at login (`req.get('user-agent')`, `req.ip`) and stored on the family's first token; `lastUsedAt` = latest `rotatedAt`/`createdAt` in the family.
+### `DELETE /auth/sessions/:familyId` → `204` (revokes that family; `SESSION_NOT_FOUND` if not the caller's). Revoking the current family also clears the cookie.
+### `DELETE /auth/sessions` → `204` — revokes every family except the current one ("sign out everywhere else").
+
+## Notifications (Message page + bell)
+
+Notifications are **derived from the transactions dataset** by the seed (pure function, deterministic `key`, idempotent upsert), so the feed reflects real data:
+- `pending-<id>` — every Pending transaction: type `pending`, title "Pending expense to Sara Khan" / "Pending revenue from …", body with amount + date.
+- `large-<id>` — every transaction with amount ≥ 4000: type `large`, title "Large revenue received" / "Large expense recorded".
+- `monthly-<yyyy-mm>` — one per month: type `summary`, title "January 2024 summary", body "Revenue $X · Expenses $Y · Net $Z".
+`createdAt` = the transaction date (or month end for summaries). Read state is per user: `readBy: string[]` of userIds.
+
+```ts
+type Notification = { id: string; key: string; type: 'pending' | 'large' | 'summary'; title: string; body: string; amount: number | null; transactionId: number | null; createdAt: string; read: boolean }
+```
+### `GET /notifications?page&limit(≤50)&unread=true|false&type=pending,large,summary` → `200 { data: Notification[], meta: { page, limit, total, totalPages, unreadCount } }` newest first.
+### `PATCH /notifications/:id/read` → `200 { data: Notification }` (idempotent) · `PATCH /notifications/:id/unread` → same.
+### `POST /notifications/read-all` → `200 { data: { updated: number } }`.
+
+## Analytics additions
+- `GET /analytics/breakdown` → `byUser[]` rows gain `pendingRevenue`, `pendingExpenses`, `paidRevenue`, `paidExpenses`, `net` (= revenue − expenses).
+- `GET /analytics/top?limit(≤10, default 5)&…filters` → `200 { data: { largestRevenue: Transaction[], largestExpenses: Transaction[] } }` (sorted by amount desc within the filter).
+
+## Seed changes
+Users get `preferences` defaults and `createdAt`. Notifications collection generated as above (idempotent by `key`; `readBy` preserved on re-seed via `$setOnInsert`). Indexes: `notifications { createdAt: -1 }`, `{ key: 1 } unique`, `{ type: 1, createdAt: -1 }`.
