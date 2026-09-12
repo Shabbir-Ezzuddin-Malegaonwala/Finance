@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { notificationNotFound } from '../../lib/errors.js';
 import { clampPage } from '../../lib/pagination.js';
 import type { TransactionRecord } from '../transactions/transaction.model.js';
@@ -159,6 +160,7 @@ export const setReadState = async (
   id: string,
   read: boolean,
 ): Promise<PublicNotification> => {
+  if (!mongoose.isValidObjectId(id)) throw notificationNotFound(id);
   const update = read ? { $addToSet: { readBy: userId } } : { $pull: { readBy: userId } };
   const notification = await NotificationModel.findOneAndUpdate(
     { _id: id, userId: { $in: [null, userId] } },

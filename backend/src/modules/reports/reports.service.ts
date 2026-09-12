@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { pipeline } from 'node:stream/promises';
 import { Writable } from 'node:stream';
 import { createCsvStream, type CsvColumn, type CsvRow } from '../../lib/csv.js';
@@ -71,7 +72,12 @@ export const createReport = async (
     if (csv.byteLength > MAX_REPORT_BYTES) throw reportTooLarge();
     sizeBytes = csv.byteLength;
   } catch (caught) {
-    if (caught instanceof AppError && caught.code === 'REPORT_TOO_LARGE') throw caught;
+    if (
+      caught instanceof AppError ||
+      caught instanceof mongoose.Error ||
+      caught instanceof mongoose.mongo.MongoError
+    )
+      throw caught;
     status = 'failed';
     csv = null;
     error = 'CSV generation failed';
@@ -112,6 +118,7 @@ export const listReports = async (userId: string, query: ReportListQuery) => {
 };
 
 export const getReport = async (userId: string, id: string): Promise<PublicReport> => {
+  if (!mongoose.isValidObjectId(id)) throw reportNotFound(id);
   const report = await ReportModel.findOne({ _id: id, userId }, { csv: 0 }).lean();
   if (!report) throw reportNotFound(id);
   return toPublicReport(report);
@@ -125,6 +132,7 @@ const toBuffer = (value: unknown): Buffer | null => {
 };
 
 export const getReportForDownload = async (userId: string, id: string) => {
+  if (!mongoose.isValidObjectId(id)) throw reportNotFound(id);
   const report = await ReportModel.findOne({ _id: id, userId }).lean();
   if (!report) throw reportNotFound(id);
   const csv = toBuffer(report.csv);
@@ -133,6 +141,7 @@ export const getReportForDownload = async (userId: string, id: string) => {
 };
 
 export const deleteReport = async (userId: string, id: string): Promise<void> => {
+  if (!mongoose.isValidObjectId(id)) throw reportNotFound(id);
   const result = await ReportModel.deleteOne({ _id: id, userId });
   if (result.deletedCount === 0) throw reportNotFound(id);
   await deleteReportNotification(id);

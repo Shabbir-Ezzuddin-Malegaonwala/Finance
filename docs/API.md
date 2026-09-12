@@ -142,7 +142,7 @@ All routes below require the bearer token (they sit behind `authenticate`). Enve
 
 ### `PATCH /users/me`  body `{ name?: string(2..60), avatarUrl?: string(https URL, ≤300) }` → `200 { data: User }`. Zod-validated; unknown keys stripped.
 
-### `PATCH /users/me/password`  body `{ currentPassword: string, newPassword: string(8..72) }` → `204`. Wrong current → `PASSWORD_INCORRECT`. Same value → `VALIDATION_FAILED` ("new password must differ"). On success every refresh-token family of the user **except the caller's current family** (from the refresh cookie) is revoked.
+### `PATCH /users/me/password`  body `{ currentPassword: string, newPassword: string(8..72) }` → `204`. Wrong current → `PASSWORD_INCORRECT`; five failed attempts per user in 15 minutes → `RATE_LIMITED`. Same value → `VALIDATION_FAILED` ("new password must differ"). On success every refresh-token family of the user **except the caller's current family** (the `familyId` in the access token) is revoked, and their access tokens stop working immediately.
 
 ### Preferences
 ```ts
@@ -160,7 +160,7 @@ type Preferences = {
 ## Sessions (Personal page)
 
 ### `GET /auth/sessions` → `200 { data: Session[] }`
-`Session = { familyId, createdAt, lastUsedAt, expiresAt, userAgent: string | null, ip: string | null, current: boolean }` — one row per active (non-revoked, unexpired) refresh-token family of the caller. `current` = family of the refresh cookie on the request. `userAgent`/`ip` are captured at login (`req.get('user-agent')`, `req.ip`) and stored on the family's first token; `lastUsedAt` = latest `rotatedAt`/`createdAt` in the family.
+`Session = { familyId, createdAt, lastUsedAt, expiresAt, userAgent: string | null, ip: string | null, current: boolean }` — one row per active (non-revoked, unexpired) refresh-token family of the caller. `current` = the `familyId` carried in the access token. Revoking a family invalidates its access tokens immediately (every authenticated request checks the family is still active). `userAgent`/`ip` are captured at login (`req.get('user-agent')`, `req.ip`) and stored on the family's first token; `lastUsedAt` = latest `rotatedAt`/`createdAt` in the family.
 ### `DELETE /auth/sessions/:familyId` → `204` (revokes that family; `SESSION_NOT_FOUND` if not the caller's). Revoking the current family also clears the cookie.
 ### `DELETE /auth/sessions` → `204` — revokes every family except the current one ("sign out everywhere else").
 
@@ -173,8 +173,9 @@ Notifications are **derived from the transactions dataset** by the seed (pure fu
 `createdAt` = the transaction date (or month end for summaries). Read state is per user: `readBy: string[]` of userIds.
 
 ```ts
-type Notification = { id: string; key: string; type: 'pending' | 'large' | 'summary'; title: string; body: string; amount: number | null; transactionId: number | null; createdAt: string; read: boolean }
+type Notification = { id: string; key: string; type: 'pending' | 'large' | 'summary' | 'report'; title: string; body: string; amount: number | null; transactionId: number | null; reportId: string | null; createdAt: string; read: boolean }
 ```
+Data-derived notifications are shared; `report` notifications belong to the user who generated the report and are deleted with it. Malformed ids → `NOTIFICATION_NOT_FOUND` / `REPORT_NOT_FOUND` (404).
 ### `GET /notifications?page&limit(≤50)&unread=true|false&type=pending,large,summary` → `200 { data: Notification[], meta: { page, limit, total, totalPages, unreadCount } }` newest first.
 ### `PATCH /notifications/:id/read` → `200 { data: Notification }` (idempotent) · `PATCH /notifications/:id/unread` → same.
 ### `POST /notifications/read-all` → `200 { data: { updated: number } }`.

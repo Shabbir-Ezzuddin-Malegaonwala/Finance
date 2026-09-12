@@ -237,8 +237,8 @@ export const listSessions = async (
         createdAt: first.createdAt,
         lastUsedAt: familyLastUsedAt(family, first.createdAt),
         expiresAt: active.expiresAt,
-        userAgent: first.userAgent,
-        ip: first.ip,
+        userAgent: first.userAgent ?? null,
+        ip: first.ip ?? null,
         current: active.familyId === currentFamilyId,
       };
     })

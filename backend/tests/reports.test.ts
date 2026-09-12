@@ -1,6 +1,8 @@
 import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/app.js';
+import bcrypt from 'bcryptjs';
+import { UserModel } from '../src/modules/auth/user.model.js';
 import { ReportModel } from '../src/modules/reports/report.model.js';
 import { seed } from '../src/scripts/seed.js';
 import { bearer, loginAsAnalyst } from './helpers/auth.js';
@@ -171,5 +173,44 @@ describe('reports', () => {
       .get(`/api/reports/${first.id as string}`)
       .set(bearer(accessToken));
     expect(detail.body.data).not.toHaveProperty('csv');
+  });
+
+  it('another user cannot see, download or delete my report and does not get my notification', async () => {
+    await UserModel.updateOne(
+      { userId: 'user_002' },
+      { passwordHash: await bcrypt.hash('Member@123', 4) },
+    );
+    const created = await request(app)
+      .post('/api/reports')
+      .set(bearer(accessToken))
+      .send({ columns: ['id'], filename: 'mine' });
+    const id = created.body.data.id as string;
+    const other = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'user002@loopr.finance', password: 'Member@123' });
+    const otherToken = other.body.data.accessToken as string;
+
+    const list = await request(app).get('/api/reports').set(bearer(otherToken));
+    expect((list.body.data as { id: string }[]).some((row) => row.id === id)).toBe(false);
+    expect((await request(app).get(`/api/reports/${id}`).set(bearer(otherToken))).status).toBe(404);
+    expect(
+      (await request(app).get(`/api/reports/${id}/download`).set(bearer(otherToken))).status,
+    ).toBe(404);
+    expect((await request(app).delete(`/api/reports/${id}`).set(bearer(otherToken))).status).toBe(
+      404,
+    );
+    const inbox = await request(app)
+      .get('/api/notifications')
+      .set(bearer(otherToken))
+      .query({ type: 'report', limit: 50 });
+    expect((inbox.body.data as { reportId: string }[]).some((row) => row.reportId === id)).toBe(
+      false,
+    );
+  });
+
+  it('treats a malformed report id as not found', async () => {
+    const response = await request(app).get('/api/reports/not-an-id').set(bearer(accessToken));
+    expect(response.status).toBe(404);
+    expect(response.body.code).toBe('REPORT_NOT_FOUND');
   });
 });
