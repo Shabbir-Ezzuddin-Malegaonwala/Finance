@@ -16,7 +16,10 @@ async function login(page) {
   await page.waitForTimeout(2500);
 }
 
-const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const desktop = await browser.newContext({
+  viewport: { width: 1440, height: 900 },
+  deviceScaleFactor: 1,
+});
 const page = await desktop.newPage();
 await page.goto(`${baseURL}/login`);
 await page.screenshot({ path: `${outDir}/login.png` });

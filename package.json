@@ -2,7 +2,7 @@
   "name": "loopr-finance",
   "private": true,
   "version": "1.0.0",
-  "description": "Financial Analytics Dashboard \u2014 React + TypeScript \u00b7 Node + TypeScript \u00b7 MongoDB \u00b7 JWT \u00b7 configurable CSV export",
+  "description": "Financial Analytics Dashboard — React + TypeScript · Node + TypeScript · MongoDB · JWT · configurable CSV export",
   "workspaces": [
     "backend",
     "frontend",

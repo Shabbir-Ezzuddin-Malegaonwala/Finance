@@ -11,6 +11,10 @@ export class RouteErrorBoundary extends Component<Props, State> {
     return { hasError: true };
   }
 
+  componentDidCatch(error: Error) {
+    console.error('route render failed', error);
+  }
+
   render() {
     if (!this.state.hasError) return this.props.children;
     return (

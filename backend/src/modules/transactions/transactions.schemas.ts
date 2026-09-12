@@ -29,7 +29,7 @@ const commaList = <Item extends z.ZodTypeAny>(itemSchema: Item) =>
     .pipe(z.array(itemSchema).min(1));
 
 const optionalNumber = z.preprocess(
-  (value) => (value === '' ? undefined : value),
+  (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
   z.coerce.number().finite().min(0).optional(),
 );
 

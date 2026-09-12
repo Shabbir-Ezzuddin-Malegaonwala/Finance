@@ -27,5 +27,5 @@ export function getErrorChipText(error: ApiError): string {
   if (error.code === 'INTERNAL_ERROR') {
     return `Something went wrong ref ${error.requestId ?? 'unknown'}`;
   }
-  return CHIP_TEXT_BY_CODE[error.code] ?? error.message ?? 'Something went wrong';
+  return CHIP_TEXT_BY_CODE[error.code] ?? error.message;
 }

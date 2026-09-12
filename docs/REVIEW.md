@@ -212,3 +212,45 @@ Totals: 36 FIXED (one blocked by N1), 4 ACCEPTED, 1 STILL OPEN (#29, Low).
 ### Verdict
 
 **REQUEST CHANGES** — blocking on N1 only: the frontend does not type-check or build at HEAD, so the compose deliverable cannot be brought up. It is a one-line fix. Everything else from the original 42 is closed (36 fixed, 4 accepted with sound rationale, #29 open as a Low type-only item). Once N1 lands and `npm run typecheck && npm run build` are green in both workspaces, this becomes APPROVE WITH FIXES for N2–N4 (non-blocking).
+
+## Verification (HEAD 6695962)
+
+Scope: hunk review of `63016e5..6695962` (commits `3f666a8`, `6695962`), the full package-script gate in both workspaces, both Docker images built from the root context and smoke-run together through nginx. Working tree clean at HEAD.
+
+### Items from the previous round
+
+| # | Status | Evidence at HEAD |
+|---|---|---|
+| N1 | FIXED | `frontend/src/features/transactions/filters.ts:92-95` `(PAGE_SIZE_OPTIONS as readonly number[]).includes(limit)`. `npm run typecheck` (`tsc -b --noEmit`) and `npm run build` green; web image builds. |
+| N2 | FIXED | `backend/src/modules/auth/auth.routes.ts:16-31,34-42` per-email limiter is `skipSuccessfulRequests: true` on a trimmed, lower-cased key; the IP limiter is unchanged. Live through nginx: login 200 with `RateLimit: limit=10, remaining=9`. |
+| N3 | FIXED | `backend/tests/auth.test.ts:170-189` — "locks an email after 10 failed attempts even when the IP budget is fresh" resets the IP store before every attempt (so the 429 can only come from the email bucket, and the padded/upper-cased email proves the key normalisation), and "does not count successful logins against the per-email budget" runs 12 successful logins. Auth suite run 3× at HEAD: 13/13 each time, no flake from the post-`finish` decrement. |
+| N4 | FIXED | `README.md:79` cookie wording and per-email semantics; `README.md:82` 55 backend tests (matches the run); `backend/README.md:21-32` env table now documents `LOGIN_RATE_LIMIT_PER_MINUTE`, `REFRESH_RATE_LIMIT_PER_MINUTE`, `TRUST_PROXY`, `SEED_ANALYST_PASSWORD`, distinct/non-placeholder secrets. |
+| #29 | FIXED | `frontend/src/types/api.ts:41` `filters: Partial<Record<keyof TransactionFilters, string \| number \| string[]>>` — matches the wire echo (arrays for the comma lists, ISO strings for dates). |
+| #33 | FIXED | `frontend/src/features/transactions/MultiSelectFilter.tsx:53` `role="presentation"` on the `li`; listbox → option ownership is now valid. Arrow-key navigation remains deferred (accepted). |
+| Security follow-ups | FIXED | `frontend/nginx.conf:26-33` repeats the five security headers inside `location /assets/` (verified live: `X-Content-Type-Options: nosniff` on the JS bundle); `package.json` `overrides.qs: ^6.16.0`, lockfile resolves `qs@6.16.0`, `express@^4.22.2`. |
+| #14 nit, N5, N6, N7, N8 | OPEN (Nit) | Unchanged and unmentioned: whitespace-only amount params still coerce to `0`; e2e double-quote style; `bcrypt.hashSync` at import; `RouteErrorBoundary` logs nothing; dead `??` fallback in `errorMessages.ts:30`. None affects behaviour users see. |
+
+### New observations in `63016e5..6695962`
+
+| # | Severity | File:line | Finding | Suggested fix |
+|---|---|---|---|---|
+| N9 | Nit | `frontend/nginx.conf:27-28` | `expires 1y` already emits `Cache-Control: max-age=31536000`; the explicit `add_header Cache-Control "public, immutable"` produces two `Cache-Control` headers on every asset (seen live). Browsers merge them, so harmless, but it predates this commit and is now more visible. | Drop `expires` and use one `add_header Cache-Control "public, max-age=31536000, immutable" always;`. |
+| N10 | Nit | `package.json:5` | npm rewrote the file when adding `overrides`: the description now carries `—`/`·` escapes and the one-line objects were expanded. JSON-equivalent, cosmetic only. | Restore the literal characters if the diff noise bothers anyone. |
+
+Nothing else in the diff is behaviour-affecting; `docs/SECURITY-REVIEW.md` changes are documentation.
+
+### Gate results (HEAD 6695962)
+
+| Command | Result |
+|---|---|
+| `backend: npm run typecheck` / `build` / `lint` | exit 0 / 0 / 0 |
+| `backend: npm test` | 6 files, **55/55 passed** |
+| `frontend: npm run typecheck` / `build` / `lint` | exit 0 / `✓ built in 13.9 s` (only the usual recharts chunk-size warning) / 0 |
+| `frontend: npm test` | 13 files, **71/71 passed** |
+| `git diff --check` (working tree) and `git diff 63016e5..HEAD --check` | clean |
+| `docker build -f backend/Dockerfile .` and `docker build -f frontend/Dockerfile .` | both build |
+| Smoke of both images on one network (web → api → local Mongo) | `/api/health` via nginx → `{"status":"ok","db":"up"}`; `/` and `/transactions` → 200 (SPA fallback); security headers present on `/` and on the JS bundle; login → 200, `Set-Cookie: refreshToken=…; Path=/api/auth; HttpOnly; SameSite=Strict` (no `Secure` over plain HTTP, as designed) |
+
+### Final verdict
+
+**APPROVE.** The Critical build regression and all High/Medium items are closed and verified live; the compose deliverable builds and serves end to end. What remains open is seven Nits (#14 whitespace coercion, N5–N10) with no user-visible effect — fine to ship as-is or sweep in a follow-up.
