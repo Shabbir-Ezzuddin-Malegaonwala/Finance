@@ -30,12 +30,15 @@ export function CategoryBreakdown({ breakdown }: { breakdown: Breakdown }) {
       <DonutChart
         legendLabel="Breakdown by category"
         emptyTitle="No breakdown yet"
-        entries={breakdown.byCategory.map((row) => ({
-          key: row.category,
-          label: row.category,
-          value: row.total,
-          count: row.count,
-        }))}
+        entries={[...breakdown.byCategory]
+          .sort((a) => (a.category === 'Revenue' ? -1 : 1))
+          .map((row) => ({
+            key: row.category,
+            label: row.category,
+            value: row.total,
+            count: row.count,
+            color: row.category === 'Revenue' ? 'hsl(var(--primary))' : 'hsl(var(--accent))',
+          }))}
       />
 
       {breakdown.byStatus.length > 0 ? (

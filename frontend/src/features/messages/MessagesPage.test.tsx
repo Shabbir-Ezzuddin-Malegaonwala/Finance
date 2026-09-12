@@ -87,9 +87,7 @@ describe('MessagesPage', () => {
 
     const [firstRow] = rows();
     expect(within(firstRow!).getByTestId('message-unread-dot')).toBeInTheDocument();
-    expect(
-      within(firstRow!).getByRole('button', { name: 'Mark as read' }),
-    ).toBeInTheDocument();
+    expect(within(firstRow!).getByRole('button', { name: 'Mark as read' })).toBeInTheDocument();
 
     const readRow = rows().find((row) => row.dataset.read === 'true')!;
     expect(within(readRow).queryByTestId('message-unread-dot')).not.toBeInTheDocument();

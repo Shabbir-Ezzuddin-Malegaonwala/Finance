@@ -10,12 +10,15 @@ export function StatusDonut({ data }: { data: BreakdownByStatus[] }) {
       subtitle="Paid vs pending, both categories"
       testId="analytics-status"
       emptyTitle="No status breakdown"
-      entries={data.map((row) => ({
-        key: row.status,
-        label: row.status,
-        value: row.total,
-        count: row.count,
-      }))}
+      entries={[...data]
+        .sort((a) => (a.status === 'Paid' ? -1 : 1))
+        .map((row) => ({
+          key: row.status,
+          label: row.status,
+          value: row.total,
+          count: row.count,
+          color: row.status === 'Paid' ? 'hsl(var(--primary))' : 'hsl(var(--accent))',
+        }))}
     />
   );
 }

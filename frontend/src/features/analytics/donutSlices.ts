@@ -1,4 +1,10 @@
-export type DonutInput = { key: string; label: string; value: number; count: number };
+export type DonutInput = {
+  key: string;
+  label: string;
+  value: number;
+  count: number;
+  color?: string;
+};
 
 export type DonutSlice = DonutInput & {
   /** Share of the total, 0–100 with one decimal; every slice is 0 when the total is 0. */

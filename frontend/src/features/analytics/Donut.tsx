@@ -14,7 +14,8 @@ const SLICE_FILLS = [
   'hsl(var(--accent) / 0.5)',
 ];
 
-const sliceFill = (index: number) => SLICE_FILLS[index % SLICE_FILLS.length]!;
+const sliceFill = (slice: DonutSlice, index: number) =>
+  slice.color || SLICE_FILLS[index % SLICE_FILLS.length]!;
 
 function DonutTooltip({ active, payload }: TooltipProps<number, string>) {
   const { formatCurrency } = usePreferences();
@@ -75,7 +76,7 @@ export function DonutChart({
               isAnimationActive={false}
             >
               {slices.map((slice, index) => (
-                <Cell key={slice.key} fill={sliceFill(index)} />
+                <Cell key={slice.key} fill={sliceFill(slice, index)} />
               ))}
             </Pie>
             <Tooltip content={<DonutTooltip />} />
@@ -104,7 +105,7 @@ export function DonutChart({
           >
             <span
               className="h-2.5 w-2.5 shrink-0 rounded-full"
-              style={{ backgroundColor: sliceFill(index) }}
+              style={{ backgroundColor: sliceFill(slice, index) }}
               aria-hidden="true"
             />
             <div className="min-w-0 flex-1">
@@ -124,7 +125,7 @@ export function DonutChart({
               <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-surface">
                 <div
                   className="h-full rounded-full"
-                  style={{ width: `${slice.percent}%`, backgroundColor: sliceFill(index) }}
+                  style={{ width: `${slice.percent}%`, backgroundColor: sliceFill(slice, index) }}
                 />
               </div>
             </div>

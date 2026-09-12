@@ -10,12 +10,15 @@ export function CategoryDonut({ data }: { data: BreakdownByCategory[] }) {
       subtitle="Revenue vs expenses, all statuses"
       testId="analytics-category"
       emptyTitle="No category breakdown"
-      entries={data.map((row) => ({
-        key: row.category,
-        label: row.category,
-        value: row.total,
-        count: row.count,
-      }))}
+      entries={[...data]
+        .sort((a) => (a.category === 'Revenue' ? -1 : 1))
+        .map((row) => ({
+          key: row.category,
+          label: row.category,
+          value: row.total,
+          count: row.count,
+          color: row.category === 'Revenue' ? 'hsl(var(--primary))' : 'hsl(var(--accent))',
+        }))}
     />
   );
 }

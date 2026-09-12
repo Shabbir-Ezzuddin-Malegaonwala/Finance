@@ -39,6 +39,11 @@ await page.getByRole('button', { name: /^export/i }).click();
 await page.getByRole('dialog', { name: /export csv/i }).waitFor();
 await page.waitForTimeout(600);
 await page.screenshot({ path: `${outDir}/export-modal.png` });
+for (const [route, name] of [['wallet', 'wallet'], ['analytics', 'analytics'], ['personal', 'personal'], ['messages', 'messages'], ['settings', 'settings']]) {
+  await page.goto(`${baseURL}/${route}`);
+  await page.waitForTimeout(2000);
+  await page.screenshot({ path: `${outDir}/${name}.png`, fullPage: true });
+}
 await desktop.close();
 
 const mobile = await browser.newContext({ ...devices['Pixel 7'] });

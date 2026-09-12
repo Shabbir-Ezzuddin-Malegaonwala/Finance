@@ -85,7 +85,7 @@ function KpiCard({ definition, summary }: { definition: KpiDefinition; summary: 
         <p className="text-sm font-medium text-muted-foreground">{definition.label}</p>
         <p
           data-testid="kpi-value"
-          className="mt-1 truncate text-[28px] font-semibold leading-tight tabular-nums text-foreground"
+          className="mt-1 whitespace-nowrap text-[clamp(18px,1.6vw,26px)] font-semibold leading-tight tabular-nums text-foreground"
         >
           {formatCurrency(value)}
         </p>

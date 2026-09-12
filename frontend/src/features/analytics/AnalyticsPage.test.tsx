@@ -202,9 +202,7 @@ describe('AnalyticsPage', () => {
     const dialog = await screen.findByRole('dialog', { name: /export csv/i });
     expect(dialog).toHaveTextContent('Exporting 300 of 300 rows');
     await waitFor(() =>
-      expect(
-        previewUrls.map((url) => Object.fromEntries(url.searchParams)),
-      ).toContainEqual({
+      expect(previewUrls.map((url) => Object.fromEntries(url.searchParams))).toContainEqual({
         dateFrom: '2024-02-01',
         dateTo: '2024-02-29',
         userId: 'user_002,user_004',

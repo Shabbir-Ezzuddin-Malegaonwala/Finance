@@ -116,7 +116,7 @@ export function UserComparisonChart({ data }: { data: BreakdownByUser[] }) {
                 data-user-id={user.userId}
                 className="flex items-center justify-between gap-3 py-2 text-sm"
               >
-                <span className="truncate text-foreground">{user.userName}</span>
+                <span className="min-w-[7rem] truncate text-foreground">{user.userName}</span>
                 <span className="flex items-center gap-3 tabular-nums">
                   <span className="sr-only">Revenue</span>
                   <span className="text-primary">{formatCurrency(user.revenue)}</span>
