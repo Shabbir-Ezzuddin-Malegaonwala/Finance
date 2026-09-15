@@ -15,7 +15,7 @@ const TYPE_STYLES: Record<NotificationType, { icon: LucideIcon; className: strin
 
 /** Where a notification leads: the matching transaction, the transactions page (reports), or nowhere. */
 export function notificationHref(notification: Notification): string | null {
-  if (notification.type === 'report') return '/transactions';
+  if (notification.type === 'report') return '/transactions?export=history';
   if (notification.transactionId !== null) return `/transactions?q=${notification.transactionId}`;
   return null;
 }

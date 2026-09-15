@@ -57,7 +57,7 @@ function applyReadState(
     data: changed ? data : response.data,
     meta: {
       ...response.meta,
-      unreadCount: unreadCountFromMeta(response.meta) + (read ? -1 : 1),
+      unreadCount: unreadCountFromMeta(response.meta) + (changed ? (read ? -1 : 1) : 0),
     },
   };
 }

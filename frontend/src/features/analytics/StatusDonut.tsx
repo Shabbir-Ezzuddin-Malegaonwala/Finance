@@ -12,7 +12,7 @@ export function StatusDonut({ data }: { data: BreakdownByStatus[] }) {
       emptyTitle="No status breakdown"
       helpText="Share of the total."
       entries={[...data]
-        .sort((a) => (a.status === 'Paid' ? -1 : 1))
+        .sort((a, b) => Number(b.status === 'Paid') - Number(a.status === 'Paid'))
         .map((row) => ({
           key: row.status,
           label: row.status,

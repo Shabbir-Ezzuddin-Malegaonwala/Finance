@@ -41,8 +41,8 @@ export function messageStateToSearchParams(state: MessageListState): URLSearchPa
   return params;
 }
 
-export function toNotificationParams(state: MessageListState): NotificationListParams {
-  const params: NotificationListParams = { page: state.page, limit: MESSAGE_PAGE_SIZE };
+export function toNotificationParams(state: MessageListState, pageSize: number): NotificationListParams {
+  const params: NotificationListParams = { page: state.page, limit: pageSize };
   if (state.filter === 'unread') params.unread = true;
   else if (state.filter !== 'all') params.type = state.filter;
   return params;

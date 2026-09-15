@@ -44,20 +44,20 @@ describe('defaultFilename', () => {
 
 describe('last column config persistence', () => {
   it('returns null when nothing has been saved', () => {
-    expect(loadLastColumns()).toBeNull();
+    expect(loadLastColumns('finance-summary')).toBeNull();
   });
 
   it('round-trips a saved column order', () => {
-    saveLastColumns(['status', 'date', 'amount']);
-    expect(loadLastColumns()).toEqual(['status', 'date', 'amount']);
+    saveLastColumns(['status', 'date', 'amount'], 'finance-summary');
+    expect(loadLastColumns('finance-summary')).toEqual(['status', 'date', 'amount']);
   });
 
   it('ignores corrupted or unknown data', () => {
     window.localStorage.setItem('loopr.export.lastColumns', '{not json');
-    expect(loadLastColumns()).toBeNull();
+    expect(loadLastColumns('finance-summary')).toBeNull();
 
     window.localStorage.setItem('loopr.export.lastColumns', JSON.stringify(['not-a-column']));
-    expect(loadLastColumns()).toBeNull();
+    expect(loadLastColumns('finance-summary')).toBeNull();
   });
 });
 

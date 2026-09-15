@@ -47,6 +47,9 @@ export function useDeleteReport() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => del<void>(`/reports/${id}`),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.reports.all }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.reports.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.notifications.all });
+    },
   });
 }

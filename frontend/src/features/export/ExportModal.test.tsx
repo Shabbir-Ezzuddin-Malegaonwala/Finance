@@ -57,11 +57,10 @@ const csvResponse = (filename: string, rowCount: number) =>
 
 async function openHistory() {
   await user.click(screen.getByRole('tab', { name: 'History' }));
-  const history = await screen.findByTestId('reports-history');
   await waitFor(() =>
-    expect(within(history).getAllByTestId('report-row').length).toBeGreaterThan(0),
+    expect(screen.getAllByTestId('report-row').length).toBeGreaterThan(0),
   );
-  return history;
+  return screen.getByTestId('reports-history');
 }
 
 beforeEach(() => {

@@ -1,17 +1,19 @@
+import { lazy, Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { RouteErrorBoundary } from '@/components/feedback/RouteErrorBoundary';
 import { AppShell } from '@/components/layout/AppShell';
-import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { useAuth } from '@/features/auth/useAuth';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import { HelpPage } from '@/features/help/HelpPage';
-import { MessagesPage } from '@/features/messages/MessagesPage';
-import { PersonalPage } from '@/features/personal/PersonalPage';
-import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TransactionsPage } from '@/features/transactions/TransactionsPage';
-import { WalletPage } from '@/features/wallet/WalletPage';
+
+const AnalyticsPage = lazy(() => import('@/features/analytics/AnalyticsPage').then(m => ({ default: m.AnalyticsPage })));
+const WalletPage = lazy(() => import('@/features/wallet/WalletPage').then(m => ({ default: m.WalletPage })));
+const MessagesPage = lazy(() => import('@/features/messages/MessagesPage').then(m => ({ default: m.MessagesPage })));
+const PersonalPage = lazy(() => import('@/features/personal/PersonalPage').then(m => ({ default: m.PersonalPage })));
+const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const HelpPage = lazy(() => import('@/features/help/HelpPage').then(m => ({ default: m.HelpPage })));
 
 export function ProtectedRoute() {
   const { status } = useAuth();
@@ -54,7 +56,9 @@ export function AppRouter() {
             path="/analytics"
             element={
               <RouteErrorBoundary>
-                <AnalyticsPage />
+                <Suspense fallback={<div className="flex-1 animate-pulse" />}>
+                  <AnalyticsPage />
+                </Suspense>
               </RouteErrorBoundary>
             }
           />
@@ -62,7 +66,9 @@ export function AppRouter() {
             path="/messages"
             element={
               <RouteErrorBoundary>
-                <MessagesPage />
+                <Suspense fallback={<div className="flex-1 animate-pulse" />}>
+                  <MessagesPage />
+                </Suspense>
               </RouteErrorBoundary>
             }
           />
@@ -70,7 +76,9 @@ export function AppRouter() {
             path="/personal"
             element={
               <RouteErrorBoundary>
-                <PersonalPage />
+                <Suspense fallback={<div className="flex-1 animate-pulse" />}>
+                  <PersonalPage />
+                </Suspense>
               </RouteErrorBoundary>
             }
           />
@@ -78,7 +86,9 @@ export function AppRouter() {
             path="/wallet"
             element={
               <RouteErrorBoundary>
-                <WalletPage />
+                <Suspense fallback={<div className="flex-1 animate-pulse" />}>
+                  <WalletPage />
+                </Suspense>
               </RouteErrorBoundary>
             }
           />
@@ -86,7 +96,9 @@ export function AppRouter() {
             path="/settings"
             element={
               <RouteErrorBoundary>
-                <SettingsPage />
+                <Suspense fallback={<div className="flex-1 animate-pulse" />}>
+                  <SettingsPage />
+                </Suspense>
               </RouteErrorBoundary>
             }
           />
@@ -94,7 +106,9 @@ export function AppRouter() {
             path="/help"
             element={
               <RouteErrorBoundary>
-                <HelpPage />
+                <Suspense fallback={<div className="flex-1 animate-pulse" />}>
+                  <HelpPage />
+                </Suspense>
               </RouteErrorBoundary>
             }
           />

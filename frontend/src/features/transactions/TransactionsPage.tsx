@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Download } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { HelpHint } from '@/components/common/HelpHint';
@@ -28,6 +28,19 @@ export function TransactionsPage() {
 
   const transactionsQuery = useTransactions(filters);
   const grandTotalQuery = useGrandTotal();
+
+  const [exportOpenTab, setExportOpenTab] = useState('configure');
+
+  useEffect(() => {
+    if (searchParams.get('export') === 'history') {
+      setExportOpen(true);
+      setExportOpenTab('history');
+      
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('export');
+      setSearchParams(nextParams, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const filteredTotal = transactionsQuery.data?.meta.total ?? 0;
 
@@ -72,6 +85,8 @@ export function TransactionsPage() {
       <ExportModal
         open={exportOpen}
         onOpenChange={setExportOpen}
+        exportOpenTab={exportOpenTab}
+        setExportOpenTab={setExportOpenTab}
         filters={filters}
         filteredTotal={filteredTotal}
         grandTotal={grandTotalQuery.data ?? filteredTotal}

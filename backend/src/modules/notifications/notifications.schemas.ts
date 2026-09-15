@@ -24,6 +24,6 @@ export const notificationListQuerySchema = z.object({
 
 export type NotificationListQuery = z.infer<typeof notificationListQuerySchema>;
 
-export const notificationIdParamsSchema = z.object({ id: z.string().min(1) });
+export const notificationIdParamsSchema = z.object({ id: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id') });
 
 export type NotificationIdParams = z.infer<typeof notificationIdParamsSchema>;

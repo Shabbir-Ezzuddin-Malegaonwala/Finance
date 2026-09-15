@@ -21,11 +21,12 @@ export const changePassword = async (
   currentFamilyId: string,
 ): Promise<void> => {
   const user = await UserModel.findOne({ userId }).lean();
+  if (!user) throw tokenInvalid();
   const currentMatches = await bcrypt.compare(
     body.currentPassword,
-    user?.passwordHash ?? bcrypt.hashSync('no-such-user', BCRYPT_COST),
+    user.passwordHash || '',
   );
-  if (!user?.passwordHash || !currentMatches) throw passwordIncorrect();
+  if (!user.passwordHash || !currentMatches) throw passwordIncorrect();
   if (await bcrypt.compare(body.newPassword, user.passwordHash)) {
     throw validationFailed([
       { path: 'newPassword', message: 'newPassword must differ from the current password' },

@@ -10,6 +10,7 @@ export type PreferencesContextValue = {
   defaultExportPreset: Preferences['defaultExportPreset'];
   formatDate: (iso: string) => string;
   formatCurrency: (amount: number) => string;
+  formatInteger: (value: number) => string;
   formatSignedAmount: (amount: number, category: TransactionCategory) => string;
 };
 
@@ -27,6 +28,7 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       defaultExportPreset: preferences.defaultExportPreset,
       formatDate: (iso) => formatDate(iso, preferences.dateFormat),
       formatCurrency: (amount) => formatCurrency(amount, preferences.numberLocale),
+      formatInteger: (value) => new Intl.NumberFormat(preferences.numberLocale).format(value),
       formatSignedAmount: (amount, category) =>
         formatSignedAmount(amount, category, preferences.numberLocale),
     }),

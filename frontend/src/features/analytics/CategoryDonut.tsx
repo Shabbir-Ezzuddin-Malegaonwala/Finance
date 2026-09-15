@@ -12,7 +12,7 @@ export function CategoryDonut({ data }: { data: BreakdownByCategory[] }) {
       emptyTitle="No category breakdown"
       helpText="Share of the total."
       entries={[...data]
-        .sort((a) => (a.category === 'Revenue' ? -1 : 1))
+        .sort((a, b) => Number(b.category === 'Revenue') - Number(a.category === 'Revenue'))
         .map((row) => ({
           key: row.category,
           label: row.category,

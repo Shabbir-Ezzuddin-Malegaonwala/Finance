@@ -3,6 +3,7 @@ import { Avatar } from '@/components/common/Avatar';
 import { StatusChip } from '@/components/feedback/StatusChip';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { PaginationBar } from '@/components/common/PaginationBar';
 import {
   Select,
   SelectContent,
@@ -141,7 +142,29 @@ export function TransactionsTable({
       ) : null}
 
       {meta && !isEmpty ? (
-        <PaginationBar meta={meta} filters={filters} onFiltersChange={onFiltersChange} />
+        <PaginationBar
+          page={meta.page}
+          totalPages={meta.totalPages}
+          total={meta.total}
+          limit={meta.limit}
+          onPageChange={(page) => onFiltersChange({ ...filters, page })}
+        >
+          <Select
+            value={String(filters.limit)}
+            onValueChange={(value) => onFiltersChange({ ...filters, limit: Number(value), page: 1 })}
+          >
+            <SelectTrigger className="h-9 w-32 rounded-full border-border bg-surface">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PAGE_SIZE_OPTIONS.map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size} / page
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </PaginationBar>
       ) : null}
     </div>
   );
@@ -174,61 +197,4 @@ function DesktopRow({ transaction }: { transaction: Transaction }) {
   );
 }
 
-function PaginationBar({
-  meta,
-  filters,
-  onFiltersChange,
-}: {
-  meta: NonNullable<TransactionsResponse['meta']>;
-  filters: Filters;
-  onFiltersChange: (next: Filters) => void;
-}) {
-  const firstRow = (meta.page - 1) * meta.limit + 1;
-  const lastRow = Math.min(meta.page * meta.limit, meta.total);
 
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-4 px-1">
-      <p data-testid="pagination-summary" className="text-sm text-muted-foreground">
-        Showing {firstRow}–{lastRow} of {meta.total}
-      </p>
-      <div className="flex items-center gap-3">
-        <Select
-          value={String(filters.limit)}
-          onValueChange={(value) => onFiltersChange({ ...filters, limit: Number(value), page: 1 })}
-        >
-          <SelectTrigger className="h-9 w-32 rounded-full border-border bg-surface">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {PAGE_SIZE_OPTIONS.map((size) => (
-              <SelectItem key={size} value={String(size)}>
-                {size} / page
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={meta.page <= 1}
-            onClick={() => onFiltersChange({ ...filters, page: meta.page - 1 })}
-            className="rounded-full px-3 py-1.5 text-sm font-medium text-foreground hover:bg-surface disabled:opacity-40"
-          >
-            Previous
-          </button>
-          <span className="text-sm text-muted-foreground">
-            Page {meta.page} of {meta.totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={meta.page >= meta.totalPages}
-            onClick={() => onFiltersChange({ ...filters, page: meta.page + 1 })}
-            className="rounded-full px-3 py-1.5 text-sm font-medium text-foreground hover:bg-surface disabled:opacity-40"
-          >
-            Next
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}

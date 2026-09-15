@@ -25,16 +25,16 @@ describe('message filters', () => {
   });
 
   it('maps the filter onto the API query', () => {
-    expect(toNotificationParams({ filter: 'all', page: 1 })).toEqual({
+    expect(toNotificationParams({ filter: 'all', page: 1 }, MESSAGE_PAGE_SIZE)).toEqual({
       page: 1,
       limit: MESSAGE_PAGE_SIZE,
     });
-    expect(toNotificationParams({ filter: 'unread', page: 2 })).toEqual({
+    expect(toNotificationParams({ filter: 'unread', page: 2 }, MESSAGE_PAGE_SIZE)).toEqual({
       page: 2,
       limit: MESSAGE_PAGE_SIZE,
       unread: true,
     });
-    expect(toNotificationParams({ filter: 'large', page: 1 })).toEqual({
+    expect(toNotificationParams({ filter: 'large', page: 1 }, MESSAGE_PAGE_SIZE)).toEqual({
       page: 1,
       limit: MESSAGE_PAGE_SIZE,
       type: 'large',

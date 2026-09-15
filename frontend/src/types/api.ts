@@ -116,7 +116,7 @@ export type User = {
   email: string;
   name: string;
   avatarUrl: string;
-  role: string;
+  role: 'analyst' | 'member';
   preferences: Preferences;
   createdAt: string;
 };

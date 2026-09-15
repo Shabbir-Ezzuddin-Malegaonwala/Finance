@@ -39,7 +39,7 @@ export function CategoryBreakdown({ breakdown }: { breakdown: Breakdown }) {
         legendLabel="Breakdown by category"
         emptyTitle="No breakdown yet"
         entries={[...breakdown.byCategory]
-          .sort((a) => (a.category === 'Revenue' ? -1 : 1))
+          .sort((a, b) => Number(b.category === 'Revenue') - Number(a.category === 'Revenue'))
           .map((row) => ({
             key: row.category,
             label: row.category,

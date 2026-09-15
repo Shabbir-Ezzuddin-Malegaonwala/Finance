@@ -178,7 +178,7 @@ describe('MessagesPage', () => {
     const reportRow = rows().find((row) => row.textContent?.includes(report.title))!;
     expect(within(reportRow).getByRole('link', { name: report.title })).toHaveAttribute(
       'href',
-      '/transactions',
+      '/transactions?export=history',
     );
 
     const summary = mockNotifications.find((notification) => notification.type === 'summary')!;

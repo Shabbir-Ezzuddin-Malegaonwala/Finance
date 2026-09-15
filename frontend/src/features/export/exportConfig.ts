@@ -29,13 +29,15 @@ export function presetColumns(preset: ExportPreset): ExportColumn[] {
 
 const STORAGE_KEY = 'loopr.export.lastColumns';
 
-export function loadLastColumns(): ExportColumn[] | null {
+export function loadLastColumns(currentPreset: string): ExportColumn[] | null {
   const raw = readStorage(STORAGE_KEY);
   if (!raw) return null;
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return null;
-    const valid = parsed.filter((column): column is ExportColumn =>
+    if (!parsed || typeof parsed !== 'object' || !('preset' in parsed) || !('columns' in parsed)) return null;
+    const { preset, columns } = parsed as { preset: string; columns: unknown };
+    if (preset !== currentPreset || !Array.isArray(columns)) return null;
+    const valid = columns.filter((column): column is ExportColumn =>
       ALL_EXPORT_COLUMNS.includes(column),
     );
     return valid.length ? valid : null;
@@ -44,8 +46,8 @@ export function loadLastColumns(): ExportColumn[] | null {
   }
 }
 
-export function saveLastColumns(columns: ExportColumn[]): void {
-  writeStorage(STORAGE_KEY, JSON.stringify(columns));
+export function saveLastColumns(columns: ExportColumn[], preset: string): void {
+  writeStorage(STORAGE_KEY, JSON.stringify({ preset, columns }));
 }
 
 export function sanitizeFilename(name: string): string {

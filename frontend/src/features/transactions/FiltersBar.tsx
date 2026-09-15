@@ -1,96 +1,16 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { endOfMonth, endOfYear, format, startOfMonth, startOfYear, subDays } from 'date-fns';
 import { parseIsoDay, toIsoDay } from '@/lib/format';
-import { CalendarDays, Search, X } from 'lucide-react';
-import type { DateRange } from 'react-day-picker';
+import { Search, X } from 'lucide-react';
 import { Avatar } from '@/components/common/Avatar';
 import { Button } from '@/components/ui/button';
-import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { DEFAULT_FILTERS, hasActiveFilters, type Filters } from '@/features/transactions/filters';
+import { DateRangeFilter } from '@/components/common/DateRangeFilter';
 import { MultiSelectFilter } from '@/features/transactions/MultiSelectFilter';
 import { useDebouncedValue } from '@/features/transactions/useDebouncedValue';
 import { useTransactionUsers } from '@/features/transactions/useTransactions';
 
-const DATE_PRESETS: { label: string; range: () => DateRange }[] = [
-  {
-    label: 'This month',
-    range: () => ({ from: startOfMonth(new Date()), to: endOfMonth(new Date()) }),
-  },
-  { label: 'Last 30 days', range: () => ({ from: subDays(new Date(), 30), to: new Date() }) },
-  {
-    label: 'This year',
-    range: () => ({ from: startOfYear(new Date()), to: endOfYear(new Date()) }),
-  },
-];
 
-function DateRangeFilter({
-  filters,
-  onChange,
-}: {
-  filters: Filters;
-  onChange: (next: Partial<Filters>) => void;
-}) {
-  const from = filters.dateFrom ? parseIsoDay(filters.dateFrom) : null;
-  const to = filters.dateTo ? parseIsoDay(filters.dateTo) : null;
-  const range: DateRange | undefined = from ? { from, to: to ?? undefined } : undefined;
-
-  const label = from && to ? `${format(from, 'd MMM')} – ${format(to, 'd MMM')}` : 'Date range';
-
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="outline"
-          className="h-11 gap-2 rounded-full border-transparent bg-surface px-4 font-normal text-muted-foreground"
-        >
-          <CalendarDays className="h-4 w-4" aria-hidden="true" />
-          {label}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent className="w-auto p-3" align="start">
-        <div className="flex flex-wrap gap-2 pb-3">
-          {DATE_PRESETS.map((preset) => (
-            <Button
-              key={preset.label}
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                const next = preset.range();
-                onChange({
-                  dateFrom: next.from ? toIsoDay(next.from) : null,
-                  dateTo: next.to ? toIsoDay(next.to) : null,
-                });
-              }}
-            >
-              {preset.label}
-            </Button>
-          ))}
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => onChange({ dateFrom: null, dateTo: null })}
-          >
-            All
-          </Button>
-        </div>
-        <Calendar
-          mode="range"
-          selected={range}
-          onSelect={(next) =>
-            onChange({
-              dateFrom: next?.from ? toIsoDay(next.from) : null,
-              dateTo: next?.to ? toIsoDay(next.to) : null,
-            })
-          }
-        />
-      </PopoverContent>
-    </Popover>
-  );
-}
 
 export function FiltersBar({
   filters,
@@ -168,7 +88,16 @@ export function FiltersBar({
           />
         </div>
 
-        <DateRangeFilter filters={filters} onChange={applyChange} />
+        <DateRangeFilter
+          dateFrom={filters.dateFrom ? parseIsoDay(filters.dateFrom) : null}
+          dateTo={filters.dateTo ? parseIsoDay(filters.dateTo) : null}
+          onChange={(range) =>
+            applyChange({
+              dateFrom: range.from ? toIsoDay(range.from) : null,
+              dateTo: range.to ? toIsoDay(range.to) : null,
+            })
+          }
+        />
       </div>
 
       {compact ? null : (

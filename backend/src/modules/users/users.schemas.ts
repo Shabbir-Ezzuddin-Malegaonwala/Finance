@@ -9,6 +9,8 @@ import {
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(2).max(60).optional(),
   avatarUrl: z.string().url().startsWith('https://').max(300).optional(),
+}).refine((body) => body.name !== undefined || body.avatarUrl !== undefined, {
+  message: 'name or avatarUrl is required',
 });
 
 export type UpdateProfileBody = z.infer<typeof updateProfileSchema>;

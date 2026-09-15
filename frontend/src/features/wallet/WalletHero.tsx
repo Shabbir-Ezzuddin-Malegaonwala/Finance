@@ -11,7 +11,7 @@ export function WalletHeroSkeleton() {
 }
 
 export function WalletHero({ summary }: { summary: Summary }) {
-  const { formatCurrency } = usePreferences();
+  const { formatCurrency, formatInteger } = usePreferences();
   const previous = summary.previousPeriod?.balance;
   const delta = previous !== undefined ? deltaPercent(summary.balance, previous) : null;
 
@@ -87,7 +87,7 @@ export function WalletHero({ summary }: { summary: Summary }) {
             data-testid="wallet-count"
             className="mt-1 text-sm font-semibold tabular-nums text-foreground"
           >
-            {summary.transactionCount.toLocaleString('en-US')}
+            {formatInteger(summary.transactionCount)}
           </dd>
         </div>
       </dl>

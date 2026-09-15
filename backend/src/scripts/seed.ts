@@ -113,6 +113,10 @@ export const seed = async () => {
       },
     })),
   );
+  await NotificationModel.deleteMany({
+    type: { $ne: 'report' },
+    key: { $nin: notifications.map((n) => n.key) },
+  });
   await Promise.all([
     UserModel.createIndexes(),
     TransactionModel.createIndexes(),

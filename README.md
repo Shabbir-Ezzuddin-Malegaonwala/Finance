@@ -90,8 +90,8 @@ UTF-8 with BOM (Excel-safe) · CRLF line endings · header row of human labels i
 bcrypt (cost 12) · secrets validated ≥ 32 chars at boot · refresh cookie `httpOnly; SameSite=Strict; Path=/api/auth` (`Secure` when the request arrived over HTTPS in production — `X-Forwarded-Proto` via `trust proxy`) · refresh-token rotation with family revocation on reuse (10 s grace for concurrent tabs; successor issued before the predecessor is retired) · login rate-limited per IP (10/min) and per email (10 failed attempts/min — successful logins never lock an account; `trust proxy` behind nginx) · timing-padded credential check · JWT algorithm pinned to HS256 · placeholder secrets rejected at boot · helmet, CORS allowlist, 100 kB body limit · search input regex-escaped · export columns whitelisted · pino logs redact authorization headers, cookies and passwords.
 
 ## Tests
-- Backend: 84 requirement-driven tests (auth lifecycle, every filter/sort/search rule, analytics vs hand-computed fixture, CSV bytes, error envelope).
-- Frontend: 175 component + pure-function tests (URL ↔ filters, preferences formatting, export presets, reports, notifications, sessions, settings, alert chips, …).
+- Backend: 95 requirement-driven tests (auth lifecycle, every filter/sort/search rule, analytics vs hand-computed fixture, CSV bytes, error envelope).
+- Frontend: 194 component + pure-function tests (URL ↔ filters, preferences formatting, export presets, reports, notifications, sessions, settings, alert chips, …).
 - E2E: 20 Playwright scenarios at 1440 px + Pixel 7 — every page, a real report download with BOM / header / row-count assertions, notifications, settings persistence, password change.
 
 ## Project layout

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import { HelpHint } from '@/components/common/HelpHint';
 import { useAlertChips } from '@/components/feedback/AlertChips';
@@ -26,6 +26,8 @@ import type { ExportColumn, Transaction } from '@/types/api';
 export function ExportModal({
   open,
   onOpenChange,
+  exportOpenTab,
+  setExportOpenTab,
   filters,
   filteredTotal,
   grandTotal,
@@ -33,6 +35,8 @@ export function ExportModal({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  exportOpenTab?: string;
+  setExportOpenTab?: (tab: string) => void;
   filters: Filters;
   filteredTotal: number;
   grandTotal: number;
@@ -40,7 +44,7 @@ export function ExportModal({
 }) {
   const { defaultExportPreset } = usePreferences();
   const [columns, setColumns] = useState<ExportColumn[]>(
-    () => loadLastColumns() ?? presetColumns(defaultExportPreset),
+    () => loadLastColumns(defaultExportPreset) ?? presetColumns(defaultExportPreset),
   );
   const [filename, setFilename] = useState(() => defaultFilename(defaultExportPreset));
   const [columnsError, setColumnsError] = useState<string | null>(null);
@@ -48,12 +52,14 @@ export function ExportModal({
   const downloadReport = useDownloadReport();
   const { pushChip, pushApiErrorChip } = useAlertChips();
   const isGeneratingReport = createReport.isPending || downloadReport.isPending;
-  const isBusy = isGeneratingReport;
+  const abortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const buildRequest = () => ({
     columns,
     filters: toExportFilters(filters),
-    filename: sanitizeFilename(filename) || defaultFilename(),
+    filename: sanitizeFilename(filename) || defaultFilename(defaultExportPreset),
   });
 
   const requireColumns = () => {
@@ -68,8 +74,12 @@ export function ExportModal({
   const handleGenerate = async () => {
     if (!requireColumns()) return;
     try {
+      abortRef.current = new AbortController();
+      const signal = abortRef.current.signal;
+      // We check signal.aborted since TanStack mutation async wrapper doesn't take signal cleanly natively.
       const report = await createReport.mutateAsync(buildRequest());
-      saveLastColumns(columns);
+      if (signal.aborted) return;
+      saveLastColumns(columns, defaultExportPreset);
       if (report.status === 'failed') {
         pushChip(report.error ?? `Report ${report.filename} failed`, 'error');
         return;
@@ -79,8 +89,11 @@ export function ExportModal({
         return;
       }
       const result = await downloadReport.mutateAsync(report);
+      if (signal.aborted) return;
       pushChip(`Exported ${result.rowCount} rows to ${result.filename}`, 'success');
-    } catch (caughtError) {
+    } catch (caught) {
+      const caughtError = caught as { name?: string; code?: string };
+      if (caughtError?.name === 'AbortError' || caughtError?.code === 'REQUEST_ABORTED') return;
       pushApiErrorChip(caughtError);
     }
   };
@@ -92,7 +105,7 @@ export function ExportModal({
           <DialogTitle>Export CSV</DialogTitle>
         </DialogHeader>
 
-        <Tabs defaultValue="configure">
+        <Tabs defaultValue="configure" value={exportOpenTab} onValueChange={setExportOpenTab}>
           <TabsList>
             <TabsTrigger value="configure">Configure</TabsTrigger>
             <TabsTrigger value="history">History</TabsTrigger>
@@ -160,7 +173,7 @@ export function ExportModal({
               <p className="mr-auto text-xs text-muted-foreground">
                 Saved to History · downloads automatically when ready
               </p>
-              <Button type="button" onClick={handleGenerate} disabled={isBusy} className="gap-2">
+              <Button type="button" onClick={handleGenerate} disabled={isGeneratingReport} className="gap-2">
                 {isGeneratingReport ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : null}

@@ -233,7 +233,7 @@ const familyLastUsedAt = (tokens: RefreshTokenRecord[], firstCreatedAt: Date) =>
 
 export const listSessions = async (
   userId: string,
-  currentFamilyId: string | undefined,
+  currentFamilyId: string,
 ): Promise<Session[]> => {
   const activeTokens = await RefreshTokenModel.find({
     userId,

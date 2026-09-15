@@ -3,8 +3,10 @@ import { Download, FileText, Loader2, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/common/ConfirmDialog';
 import { useAlertChips } from '@/components/feedback/AlertChips';
 import { EmptyState } from '@/components/feedback/EmptyState';
+import { ErrorState } from '@/components/feedback/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { PaginationBar } from '@/components/common/PaginationBar';
 import { usePreferences } from '@/features/preferences/usePreferences';
 import { ReportStatusChip } from '@/features/reports/ReportStatusChip';
 import { formatBytes } from '@/features/reports/formatBytes';
@@ -64,7 +66,8 @@ function ReportRow({
 }
 
 export function ReportHistory() {
-  const { data, isPending, isError } = useReports({ page: 1, limit: HISTORY_PAGE_SIZE });
+  const [page, setPage] = useState(1);
+  const { data, isPending, isError, refetch } = useReports({ page, limit: HISTORY_PAGE_SIZE });
   const download = useDownloadReport();
   const remove = useDeleteReport();
   const { pushChip, pushApiErrorChip } = useAlertChips();
@@ -101,9 +104,12 @@ export function ReportHistory() {
 
   if (isError) {
     return (
-      <p data-testid="reports-history" className="text-sm text-destructive">
-        Couldn&apos;t load report history.
-      </p>
+      <div data-testid="reports-history" className="space-y-4">
+        <ErrorState
+          title="Couldn't load report history"
+          action={{ label: 'Retry', onClick: () => refetch() }}
+        />
+      </div>
     );
   }
 
@@ -143,6 +149,18 @@ export function ReportHistory() {
         isPending={remove.isPending}
         onConfirm={handleConfirmDelete}
       />
+
+      {data?.meta && data.meta.totalPages > 1 && reports.length > 0 ? (
+        <div className="mt-4">
+          <PaginationBar
+            page={data.meta.page}
+            totalPages={data.meta.totalPages}
+            total={data.meta.total}
+            limit={data.meta.limit}
+            onPageChange={setPage}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

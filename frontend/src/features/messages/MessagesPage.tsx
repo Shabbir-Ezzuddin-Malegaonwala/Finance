@@ -4,8 +4,10 @@ import { HelpHint } from '@/components/common/HelpHint';
 import { useAlertChips } from '@/components/feedback/AlertChips';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { ErrorState } from '@/components/feedback/ErrorState';
+import { PaginationBar } from '@/components/common/PaginationBar';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { usePreferences } from '@/features/preferences/usePreferences';
 import {
   DEFAULT_MESSAGE_STATE,
   MESSAGE_FILTERS,
@@ -24,7 +26,7 @@ import {
   useNotifications,
 } from '@/features/messages/useNotifications';
 import { cn } from '@/lib/utils';
-import type { Notification, NotificationListMeta } from '@/types/api';
+import type { Notification } from '@/types/api';
 
 const SKELETON_ROWS = 5;
 
@@ -74,45 +76,7 @@ function FilterPills({
   );
 }
 
-function PaginationBar({
-  meta,
-  onPageChange,
-}: {
-  meta: NotificationListMeta;
-  onPageChange: (page: number) => void;
-}) {
-  const firstRow = (meta.page - 1) * meta.limit + 1;
-  const lastRow = Math.min(meta.page * meta.limit, meta.total);
 
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-4 px-1">
-      <p data-testid="pagination-summary" className="text-sm text-muted-foreground">
-        Showing {firstRow}–{lastRow} of {meta.total}
-      </p>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          disabled={meta.page <= 1}
-          onClick={() => onPageChange(meta.page - 1)}
-          className="rounded-full px-3 py-1.5 text-sm font-medium text-foreground hover:bg-surface disabled:opacity-40"
-        >
-          Previous
-        </button>
-        <span className="text-sm text-muted-foreground">
-          Page {meta.page} of {meta.totalPages}
-        </span>
-        <button
-          type="button"
-          disabled={meta.page >= meta.totalPages}
-          onClick={() => onPageChange(meta.page + 1)}
-          className="rounded-full px-3 py-1.5 text-sm font-medium text-foreground hover:bg-surface disabled:opacity-40"
-        >
-          Next
-        </button>
-      </div>
-    </div>
-  );
-}
 
 function MessagesSkeleton() {
   return (
@@ -139,7 +103,8 @@ export function MessagesPage() {
 
   const setState = (next: MessageListState) => setSearchParams(messageStateToSearchParams(next));
 
-  const notificationsQuery = useNotifications(toNotificationParams(state));
+  const { pageSize } = usePreferences();
+  const notificationsQuery = useNotifications(toNotificationParams(state, pageSize));
   const markRead = useMarkRead();
   const markAllRead = useMarkAllRead();
 
@@ -233,7 +198,13 @@ export function MessagesPage() {
         )}
 
         {meta && meta.totalPages > 1 && !isEmpty ? (
-          <PaginationBar meta={meta} onPageChange={(page) => setState({ ...state, page })} />
+          <PaginationBar 
+            page={meta.page}
+            totalPages={meta.totalPages}
+            total={meta.total}
+            limit={meta.limit}
+            onPageChange={(page) => setState({ ...state, page })} 
+          />
         ) : null}
       </div>
     </div>

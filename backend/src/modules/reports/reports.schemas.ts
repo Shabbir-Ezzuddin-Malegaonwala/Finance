@@ -12,6 +12,6 @@ export const reportListQuerySchema = z.object({
 
 export type ReportListQuery = z.infer<typeof reportListQuerySchema>;
 
-export const reportIdParamsSchema = z.object({ id: z.string().min(1) });
+export const reportIdParamsSchema = z.object({ id: z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id') });
 
 export type ReportIdParams = z.infer<typeof reportIdParamsSchema>;

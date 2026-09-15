@@ -70,17 +70,20 @@ test('messages inbox: mark all read, mark unread and mark read drive the bell ba
 test('settings persist and change how dates render in the table', async () => {
   await page.getByTestId('nav-settings').click();
   await expect(page).toHaveURL(/\/settings/);
-  await page.getByLabel(/date format/i).click();
-  await page.getByRole('option', { name: '2024-04-20' }).click();
-  await expect(page.getByTestId('settings-preview-date')).toHaveText(/^\d{4}-\d{2}-\d{2}$/);
-  await page.getByRole('button', { name: /save preferences/i }).click();
-  await expect(page.getByRole('status').filter({ hasText: /saved/i }).first()).toBeVisible();
-  await page.getByTestId('nav-transactions').click();
-  await expect(page.getByTestId('transaction-row').first()).toContainText(/\d{4}-\d{2}-\d{2}/);
-  await page.getByTestId('nav-settings').click();
-  await page.getByRole('button', { name: /reset to defaults/i }).click();
-  await page.getByRole('button', { name: /save preferences/i }).click();
-  await expect(page.getByRole('status').filter({ hasText: /saved/i }).first()).toBeVisible();
+  try {
+    await page.getByLabel(/date format/i).click();
+    await page.getByRole('option', { name: '2024-04-20' }).click();
+    await expect(page.getByTestId('settings-preview-date')).toHaveText(/^\d{4}-\d{2}-\d{2}$/);
+    await page.getByRole('button', { name: /save preferences/i }).click();
+    await expect(page.getByRole('status').filter({ hasText: /saved/i }).first()).toBeVisible();
+    await page.getByTestId('nav-transactions').click();
+    await expect(page.getByTestId('transaction-row').first()).toContainText(/\d{4}-\d{2}-\d{2}/);
+  } finally {
+    await page.getByTestId('nav-settings').click();
+    await page.getByRole('button', { name: /reset to defaults/i }).click();
+    await page.getByRole('button', { name: /save preferences/i }).click();
+    await expect(page.getByRole('status').filter({ hasText: /saved/i }).first()).toBeVisible();
+  }
 });
 
 test('personal page lists the current session and changes the password end to end', async () => {
@@ -96,11 +99,19 @@ test('personal page lists the current session and changes the password end to en
   await page.getByLabel('Current password').fill('Analyst@123');
   await page.getByRole('button', { name: /change password/i }).click();
   await expect(page.getByRole('status').filter({ hasText: /password/i }).first()).toBeVisible();
-  await page.getByLabel('Current password').fill('Analyst@456');
-  await page.getByLabel('New password', { exact: true }).fill('Analyst@123');
-  await page.getByLabel('Confirm new password').fill('Analyst@123');
-  await page.getByRole('button', { name: /change password/i }).click();
-  await expect(page.getByRole('status').filter({ hasText: /password/i }).first()).toBeVisible();
+  try {
+    await page.getByLabel('Current password').fill('Analyst@456');
+    await page.getByLabel('New password', { exact: true }).fill('Analyst@123');
+    await page.getByLabel('Confirm new password').fill('Analyst@123');
+    await page.getByRole('button', { name: /change password/i }).click();
+    await expect(page.getByRole('status').filter({ hasText: /password/i }).first()).toBeVisible();
+  } catch {
+    await page.request.patch('http://localhost:4000/api/users/me/password', {
+      headers: { authorization: `Bearer ${await page.evaluate(() => sessionStorage.getItem('accessToken') ?? '')}` },
+      data: { currentPassword: 'Analyst@456', newPassword: 'Analyst@123' },
+    }).catch(() => {});
+    throw arguments[0];
+  }
 });
 
 test('dashboard shows the restored category breakdown', async () => {

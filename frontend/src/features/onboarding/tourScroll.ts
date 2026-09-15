@@ -52,9 +52,11 @@ export function scrollIntoViewAndSettle(
     function finish() {
       if (finished) return;
       finished = true;
-      window.clearTimeout(settleTimer);
-      window.clearTimeout(hardTimeout);
-      window.removeEventListener('scroll', onScroll, true);
+      if (typeof window !== 'undefined') {
+        window.clearTimeout(settleTimer);
+        window.clearTimeout(hardTimeout);
+        window.removeEventListener('scroll', onScroll, true);
+      }
       resolve();
     }
 

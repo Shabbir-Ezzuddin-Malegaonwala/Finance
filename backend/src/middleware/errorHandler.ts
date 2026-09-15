@@ -16,7 +16,7 @@ export const asyncHandler =
     route(req as Request<Params, unknown, Body, Query>, res).catch(next);
   };
 
-const isDbOutage = (error: unknown) =>
+export const isDbOutage = (error: unknown) =>
   error instanceof mongoose.Error.MongooseServerSelectionError ||
   error instanceof mongoose.mongo.MongoServerSelectionError ||
   error instanceof mongoose.mongo.MongoNetworkError ||

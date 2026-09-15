@@ -3,6 +3,8 @@ import { pipeline } from 'node:stream/promises';
 import { Writable } from 'node:stream';
 import { createCsvStream, type CsvColumn, type CsvRow } from '../../lib/csv.js';
 import { AppError, reportNotFound, reportNotReady, reportTooLarge } from '../../lib/errors.js';
+import { logger } from '../../lib/logger.js';
+import { isDbOutage } from '../../middleware/errorHandler.js';
 import { clampPage } from '../../lib/pagination.js';
 import { prepareExport } from '../exports/exports.service.js';
 import {
@@ -47,8 +49,14 @@ const buildCsvBuffer = async (
   columns: CsvColumn[],
 ): Promise<Buffer> => {
   const chunks: Buffer[] = [];
+  let totalBytes = 0;
   const collector = new Writable({
     write(chunk: Buffer, _encoding, callback) {
+      totalBytes += chunk.byteLength;
+      if (totalBytes > MAX_REPORT_BYTES) {
+        callback(reportTooLarge());
+        return;
+      }
       chunks.push(chunk);
       callback();
     },
@@ -69,15 +77,11 @@ export const createReport = async (
 
   try {
     csv = await buildCsvBuffer(prepared.rows, request.columns);
-    if (csv.byteLength > MAX_REPORT_BYTES) throw reportTooLarge();
     sizeBytes = csv.byteLength;
   } catch (caught) {
-    if (
-      caught instanceof AppError ||
-      caught instanceof mongoose.Error ||
-      caught instanceof mongoose.mongo.MongoError
-    )
-      throw caught;
+    if (isDbOutage(caught)) throw caught;
+    if (caught instanceof AppError) throw caught;
+    logger.error({ err: caught }, 'Report CSV generation failed');
     status = 'failed';
     csv = null;
     error = 'CSV generation failed';

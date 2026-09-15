@@ -11,7 +11,7 @@ export function UserWalletCardSkeleton() {
 }
 
 export function UserWalletCard({ user, avatarUrl }: { user: BreakdownByUser; avatarUrl?: string }) {
-  const { formatCurrency } = usePreferences();
+  const { formatCurrency, formatInteger } = usePreferences();
   const pending = user.pendingRevenue - user.pendingExpenses;
   const transactionsHref = `/transactions?userId=${encodeURIComponent(user.userId)}`;
 
@@ -32,7 +32,7 @@ export function UserWalletCard({ user, avatarUrl }: { user: BreakdownByUser; ava
             {user.userName}
           </h3>
           <p className="text-xs text-muted-foreground">
-            <span data-testid="wallet-user-count">{user.count.toLocaleString('en-US')}</span>{' '}
+            <span data-testid="wallet-user-count">{formatInteger(user.count)}</span>{' '}
             {user.count === 1 ? 'transaction' : 'transactions'}
           </p>
         </div>
