@@ -1,7 +1,24 @@
-# Loopr Finance — Financial Analytics Dashboard
+# Loopr Finance — Your Financial Command Center
 
-Full-stack financial analytics platform for analysts: JWT-secured account, dashboard, transaction explorer, wallet and analytics views, report generation with download history, an inbox of data-driven notifications, and per-user settings — with alert-chip error handling throughout.
+> **Stop wrestling with spreadsheets. Start understanding your money.**
 
+Welcome to **Loopr Finance**, a modern, real-time financial analytics platform built for analysts, teams, and individuals who need complete clarity over their transactions, cash flow, and financial health.
+
+## 🌟 Why Loopr Finance?
+
+If you've ever dealt with messy bank exports, struggled to figure out who spent what, or spent hours compiling monthly reports, Loopr Finance was built for you. 
+
+We solve the chaos of financial tracking by giving you a **single, secure dashboard** where you can:
+- **See the big picture instantly:** Live balances, revenue, expenses, and savings at a glance.
+- **Find any transaction in seconds:** Lightning-fast, real-time search across thousands of records.
+- **Generate beautiful reports:** Create custom CSV exports with drag-and-drop columns and active filters baked in.
+- **Never miss an update:** A smart notification inbox alerts you to large transactions and monthly summaries automatically.
+
+Whether you're an analyst reviewing company spend, or just managing complex personal finances, Loopr turns raw data into actionable insights without the headache.
+
+---
+
+## 🛠️ Built for Scale (Tech Stack)
 **Stack:** React 18 + TypeScript + Vite + Tailwind + shadcn/ui + Recharts + TanStack Query/Table · Node 22 + TypeScript + Express + Mongoose + Zod · MongoDB · JWT (access + rotating refresh cookie) · streamed CSV.
 
 | | |
